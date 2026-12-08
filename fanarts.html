@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fanarts</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="fanarts.html">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <h1 class="page-title">Fanarts</h1>
+    <p class="page-sub">Arte creado por la comunidad.</p>
+    <div class="masonry" id="gallery"></div>
+  </main>
+
+  <div class="lightbox" id="lightbox"><img alt=""><p></p></div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const gallery = document.getElementById("gallery");
+    gallery.innerHTML = FANARTS.map((f, i) => `
+      <figure data-i="${i}">
+        <img src="${f.src}" alt="Fanart de ${esc(f.author)}" loading="lazy">
+        <figcaption>${esc(f.author)}</figcaption>
+      </figure>`).join("");
+
+    const lb = document.getElementById("lightbox");
+    gallery.addEventListener("click", (e) => {
+      const fig = e.target.closest("figure");
+      if (!fig) return;
+      const f = FANARTS[fig.dataset.i];
+      lb.querySelector("img").src = f.src;
+      lb.querySelector("p").textContent = f.author;
+      lb.classList.add("open");
+    });
+    lb.onclick = () => lb.classList.remove("open");
+    document.addEventListener("keydown", (e) => e.key === "Escape" && lb.classList.remove("open"));
+  </script>
+</body>
+</html>

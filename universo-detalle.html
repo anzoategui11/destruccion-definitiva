@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Universo</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="universo.html">
+  <header id="site-header"></header>
+
+  <main id="content"></main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const u = UNIVERSES.find((x) => x.id === qs("id"));
+    const el = document.getElementById("content");
+    if (!u) {
+      el.innerHTML = `<div class="container"><h1 class="page-title">Universo no encontrado</h1><a class="back-link" href="universo.html">← Volver</a></div>`;
+    } else {
+      document.title = u.name;
+      const comics = COMICS.filter((c) => c.universe === u.id);
+      el.innerHTML = `
+        <div class="universe-banner" style="background-image:url('${u.banner}')">
+          <div class="container"><h1>${esc(u.name)}</h1><p style="color:#ccc">${esc(u.tagline)}</p></div>
+        </div>
+        <div class="container">
+          <a class="back-link" href="universo.html">← Todos los universos</a>
+          <div class="lore">${u.lore.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+
+          <h2 style="margin-bottom:20px">Personajes</h2>
+          <div class="characters">
+            ${u.characters.map((c) => `
+              <div class="character">
+                <img src="${c.img}" alt="${esc(c.name)}">
+                <div>
+                  <h3>${esc(c.name)}</h3>
+                  <div class="role">${esc(c.role)}</div>
+                  <p>${esc(c.bio)}</p>
+                </div>
+              </div>`).join("")}
+          </div>
+
+          ${comics.length ? `
+            <section class="section">
+              <h2>Cómics en este universo</h2>
+              <div class="grid">
+                ${comics.map((c) => `
+                  <a class="card" href="comic.html?id=${c.id}">
+                    <img src="${c.cover}" alt="${esc(c.title)}">
+                    <div class="info"><h3>${esc(c.title)}</h3></div>
+                  </a>`).join("")}
+              </div>
+            </section>` : ""}
+        </div>`;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100e18">
+  <title>Publicar / editar</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="publicar.html">
+  <header id="site-header"></header>
+
+  <main class="container">
+    <h1 class="page-title">Panel de publicación</h1>
+    <p class="page-sub">Creá la ficha del cómic y cargá todas sus páginas juntas.</p>
+
+    <!-- 1. Ficha del cómic -->
+    <section class="panel">
+      <h3>1. Crear o editar la ficha del cómic</h3>
+      <label for="comicSelect">Seleccionar un cómic existente</label>
+      <select id="comicSelect"></select>
+      <label for="comicTitle">Título</label>
+      <input id="comicTitle" placeholder="Nombre del cómic">
+      <label for="comicTag">Categoría / temporada</label>
+      <input id="comicTag" placeholder="TEMPORADA 1, SPIN-OFF...">
+      <label for="comicDescription">Descripción</label>
+      <textarea id="comicDescription" rows="3" placeholder="Descripción del cómic"></textarea>
+      <label for="coverFile">Imagen de portada</label>
+      <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
+      <div class="row">
+        <button class="btn" id="saveComic">Guardar ficha</button>
+        <button class="btn secondary" id="newComic">Crear cómic nuevo</button>
+      </div>
+      <p class="status" id="comicStatus"></p>
+    </section>
+
+    <!-- 2. Subir páginas -->
+    <section class="panel">
+      <h3>2. Subir el cómic completo</h3>
+      <p class="muted" style="font-size:14px">Seleccioná todas las páginas de una sola vez. El lector las mostrará una debajo de otra.</p>
+      <label for="pagesComic">Cómic al que pertenecen las páginas</label>
+      <select id="pagesComic"></select>
+      <label for="allPages">Todas las páginas (JPG, PNG o WEBP)</label>
+      <input id="allPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      <p class="notice">Para conservar el orden, nombrá los archivos así: 001.jpg, 002.jpg, 003.jpg… También podés usar nombres como pagina-1.jpg, pagina-2.jpg. Si volvés a subir páginas a un cómic, se reemplazará el conjunto anterior completo.</p>
+      <div class="row"><button class="btn" id="uploadAll">SUBIR CÓMIC COMPLETO</button></div>
+      <div class="upload-progress"><div id="uploadProgress"></div></div>
+      <p class="status" id="uploadStatus"></p>
+    </section>
+
+    <!-- 3. Administrar -->
+    <section class="panel">
+      <h3>3. Administrar cómics</h3>
+      <label for="manageComic">Seleccionar cómic</label>
+      <select id="manageComic"></select>
+      <div id="manageInfo"></div>
+    </section>
+
+    <p class="notice"><b>Importante:</b> esta versión guarda las imágenes en este navegador y dispositivo mediante IndexedDB. Podés probar un cómic largo, pero las 370 páginas pueden ocupar bastante espacio y el navegador puede imponer un límite. Esta carga todavía no publica las imágenes en internet para otros visitantes. Para que todos puedan leerlo desde cualquier dispositivo, habrá que conectar un almacenamiento online y proteger el panel de publicación.</p>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function refresh(selectId) {
+      const comics = await Store.all("comics");
+      const opts = comics.map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
+      $("comicSelect").innerHTML = `<option value="">— Cómic nuevo —</option>` + opts;
+      $("pagesComic").innerHTML = $("manageComic").innerHTML = opts || `<option value="">No hay cómics</option>`;
+      const id = selectId || comics[0]?.id || "";
+      if (id) {
+        ["comicSelect", "pagesComic", "manageComic"].forEach((s) => ($(s).value = id));
+        await loadComicForm(id);
+      } else clearComicForm();
+      await refreshManage();
+    }
+
+    function clearComicForm() {
+      $("comicSelect").value = "";
+      ["comicTitle", "comicTag", "comicDescription", "coverFile"].forEach((f) => ($(f).value = ""));
+    }
+
+    async function loadComicForm(id) {
+      const c = await Store.get("comics", id);
+      if (!c) return clearComicForm();
+      $("comicSelect").value = id;
+      $("comicTitle").value = c.title;
+      $("comicTag").value = c.tag || "";
+      $("comicDescription").value = c.description || "";
+      $("coverFile").value = "";
+    }
+
+    $("comicSelect").onchange = (e) => (e.target.value ? loadComicForm(e.target.value) : clearComicForm());
+    $("newComic").onclick = () => { clearComicForm(); $("comicStatus").textContent = ""; $("comicTitle").focus(); };
+
+    const readAsDataURL = (f) => new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(f);
+    });
+
+    // 1. Guardar ficha
+    $("saveComic").onclick = async () => {
+      const title = $("comicTitle").value.trim();
+      if (!title) return alert("Escribí el título del cómic.");
+      const id = $("comicSelect").value || uid();
+      const existing = (await Store.get("comics", id)) || {};
+      let cover = existing.cover || "";
+      const f = $("coverFile").files[0];
+      if (f) {
+        if (f.size > 12 * 1024 * 1024) return alert("La portada supera los 12 MB.");
+        cover = await readAsDataURL(f);
+      }
+      await Store.put("comics", {
+        ...existing, id, title, cover,
+        tag: $("comicTag").value.trim(),
+        description: $("comicDescription").value.trim(),
+        updated: new Date().toISOString().slice(0, 10),
+      });
+      await refresh(id);
+      $("comicStatus").textContent = "Ficha guardada en este dispositivo.";
+    };
+
+    // 2. Subir todas las páginas
+    $("uploadAll").onclick = async () => {
+      const comicId = $("pagesComic").value;
+      const files = [...$("allPages").files];
+      if (!comicId) return alert("Primero creá y guardá la ficha del cómic.");
+      if (!files.length) return alert("Seleccioná las páginas del cómic.");
+      if (files.some((f) => !f.type.startsWith("image/"))) return alert("Solo se permiten archivos de imagen.");
+      files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+
+      const c = await Store.get("comics", comicId);
+      if (!c) return;
+      const revision = uid();
+      const bar = $("uploadProgress"), status = $("uploadStatus");
+      $("uploadAll").disabled = true;
+      bar.style.width = "0%";
+      status.textContent = `Preparando ${files.length} páginas…`;
+      try {
+        const batchSize = 15;
+        for (let start = 0; start < files.length; start += batchSize) {
+          const end = Math.min(start + batchSize, files.length);
+          const batch = [];
+          for (let i = start; i < end; i++) {
+            batch.push({ id: `${comicId}_${revision}_${i}`, comicId, revision, order: i, name: files[i].name, blob: files[i] });
+          }
+          await Store.putMany("pages", batch);
+          bar.style.width = Math.round((end / files.length) * 100) + "%";
+          status.textContent = `Guardando páginas: ${end} de ${files.length}`;
+        }
+        await Store.put("comics", { ...c, activeRevision: revision, pageCount: files.length, updated: new Date().toISOString().slice(0, 10) });
+        // Borra el conjunto anterior solo cuando el nuevo quedó completo
+        const old = (await Store.pagesOf(comicId)).filter((p) => p.revision !== revision).map((p) => p.id);
+        for (let i = 0; i < old.length; i += 100) await Store.deleteMany("pages", old.slice(i, i + 100));
+        status.textContent = `¡Cómic guardado! ${files.length} páginas en orden.`;
+        $("allPages").value = "";
+        await refresh(comicId);
+      } catch (err) {
+        console.error(err);
+        status.textContent = "No se pudo completar la carga. Puede faltar espacio disponible en el navegador. Tus páginas anteriores se mantienen si la carga no llegó a finalizar.";
+      } finally {
+        $("uploadAll").disabled = false;
+      }
+    };
+
+    // 3. Administrar
+    $("manageComic").onchange = refreshManage;
+    async function refreshManage() {
+      const id = $("manageComic").value;
+      const c = id && (await Store.get("comics", id));
+      if (!c) { $("manageInfo").innerHTML = `<p class="muted" style="margin-top:12px">Todavía no hay cómics.</p>`; return; }
+      const count = (await Store.pagesOf(id)).filter((p) => p.revision === c.activeRevision).length;
+      $("manageInfo").innerHTML = `
+        <p class="muted" style="margin-top:12px">${count} páginas guardadas en este dispositivo.</p>
+        <p class="notice">Al volver a cargar el cómic completo, se sustituirán estas ${count} páginas por la nueva selección.</p>
+        <div class="row">
+          <a class="btn secondary" href="comic.html?id=${id}">Ver ficha</a>
+          ${count ? `<a class="btn secondary" href="lector.html?comic=${id}&ep=1">Abrir en el lector</a>` : ""}
+          <button class="btn danger" id="deleteComic">Eliminar cómic</button>
+        </div>`;
+      $("deleteComic").onclick = async () => {
+        if (!confirm(`¿Eliminar "${c.title}" y sus ${count} páginas de este dispositivo? No se puede deshacer.`)) return;
+        const ids = (await Store.pagesOf(id)).map((p) => p.id);
+        for (let i = 0; i < ids.length; i += 100) await Store.deleteMany("pages", ids.slice(i, i + 100));
+        await Store.deleteMany("comics", [id]);
+        await refresh();
+      };
+    }
+
+    refresh().catch(() => alert("No se pudo abrir el almacenamiento del navegador. Probá con un navegador actualizado."));
+  </script>
+</body>
+</html>

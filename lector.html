@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100e18">
+  <title>Lector</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="reader">
+  <!-- Overlay superior: logo, título y número de episodio, comentarios -->
+  <div class="overlay top">
+    <div class="bar">
+      <a class="logo" id="logo" href="index.html"></a>
+      <a class="titles" id="titles" href="biblioteca.html">
+        <div class="series" id="series">Cargando…</div>
+        <div class="ep" id="ep-label"></div>
+      </a>
+      <button class="comments-btn" id="comments-top" title="Comentarios">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>
+        <span class="label">Comentarios</span>
+        <span class="count" id="comments-count-top">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Páginas -->
+  <div class="stage" id="stage"><div class="loading">Cargando páginas…</div></div>
+
+  <!-- Flechas (lectura de izquierda a derecha: → avanza) -->
+  <button class="nav-arrow left" id="arrow-left" aria-label="Página anterior">‹</button>
+  <button class="nav-arrow right" id="arrow-right" aria-label="Página siguiente">›</button>
+
+  <!-- Overlay inferior: posición en el episodio -->
+  <div class="overlay bottom">
+    <div class="bar">
+      <span id="page-label"></span>
+      <input type="range" class="page-slider" id="slider" min="0" value="0" aria-label="Ir a página">
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    // Si es true, la primera página (portada) se muestra sola y los pares empiezan en la 2.
+    const PORTADA_SOLA = true;
+
+    const $ = (id) => document.getElementById(id);
+    const pad = (n) => String(n).padStart(3, "0");
+    const ICON_HEART = `<svg viewBox="0 0 24 24" fill="none" stroke="#ff5c7a" stroke-width="2.4" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
+    const ICON_COMMENT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>`;
+    const ICON_STAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>`;
+
+    $("logo").innerHTML = `${esc(SITE.name)} <span>${esc(SITE.subtitle)}</span>`;
+
+    let toastTimer;
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+    const proximamente = (what) => () => toast(`${what}: próximamente`);
+    $("comments-top").onclick = proximamente("Comentarios");
+
+    (async () => {
+      const comic = (await getComics()).find((c) => c.id === qs("comic"));
+      const stage = $("stage");
+      if (!comic || !comic.episodes.length) {
+        $("series").textContent = "Episodio no disponible";
+        stage.innerHTML = `<a class="btn" href="biblioteca.html">Ir a la biblioteca</a>`;
+        return;
+      }
+
+      const epNum = Number(qs("ep")) || 1;
+      const idx = Math.max(0, comic.episodes.findIndex((e) => e.num === epNum));
+      const ep = comic.episodes[idx];
+      const next = comic.episodes[idx + 1];
+      const pages = ep.pages || (await getUploadedPages(comic.id));
+
+      // Contadores: placeholders hasta que existan las funciones reales
+      const counts = { likes: ep.likes || 0, comments: ep.comments || 0, favorites: comic.favorites || 0 };
+      $("comments-count-top").textContent = counts.comments;
+
+      document.title = `${comic.title} - Episodio #${pad(ep.num)}`;
+      $("titles").href = `comic.html?id=${comic.id}`;
+      $("series").textContent = comic.title;
+      $("ep-label").textContent = comic.uploaded ? `${pages.length} páginas` : `Episodio #${pad(ep.num)} · ${ep.title}`;
+
+      // ---------- Agrupar páginas en "slides" ----------
+      let slides = [];   // cada slide: array de índices de página, o "end"
+      let current = 0;
+
+      const isDouble = () => innerWidth >= 900 && innerWidth > innerHeight * 1.1;
+
+      function buildSlides() {
+        const s = [];
+        let i = 0;
+        if (isDouble()) {
+          if (PORTADA_SOLA && pages.length) s.push([i++]);
+          for (; i < pages.length; i += 2) s.push(pages[i + 1] !== undefined ? [i, i + 1] : [i]);
+        } else {
+          for (; i < pages.length; i++) s.push([i]);
+        }
+        s.push("end");
+        return s;
+      }
+
+      function endScreen() {
+        return `
+          <div class="end-screen">
+            <h2>¿Qué te pareció este episodio?</h2>
+            <button class="like-btn" id="like" aria-label="Me gusta">${ICON_HEART}</button>
+            <div class="like-label">Me gusta</div>
+            <div class="like-count">${counts.likes}</div>
+            <div class="end-actions">
+              ${next
+                ? `<a class="next-ep" href="lector.html?comic=${comic.id}&ep=${next.num}">
+                     <img src="${next.thumb}" alt=""><span>Al episodio #${pad(next.num)}</span>
+                   </a>`
+                : `<div class="next-ep disabled">Llegaste al último episodio publicado</div>`}
+              <button class="stat-btn comments" id="end-comments">
+                <span class="txt"><span>Comentarios</span><span>${counts.comments}</span></span>${ICON_COMMENT}
+              </button>
+              <button class="stat-btn favorites" id="end-fav">
+                <span class="txt"><span>Favoritos</span><span>${counts.favorites}</span></span>${ICON_STAR}
+              </button>
+            </div>
+          </div>`;
+      }
+
+      function render() {
+        const slide = slides[current];
+        if (slide === "end") {
+          stage.innerHTML = endScreen();
+          $("like").onclick = proximamente("Me gusta");
+          $("end-comments").onclick = proximamente("Comentarios");
+          $("end-fav").onclick = proximamente("Favoritos");
+          document.body.classList.remove("ui-hidden");
+          $("page-label").textContent = "Fin del episodio";
+        } else {
+          stage.innerHTML = `<div class="spread ${slide.length === 1 ? "single" : ""}">
+            ${slide.map((p) => `<img src="${pages[p]}" alt="Página ${p + 1}" draggable="false">`).join("")}
+          </div>`;
+          const first = slide[0] + 1, last = slide[slide.length - 1] + 1;
+          $("page-label").textContent = (first === last ? `Página ${first}` : `Páginas ${first}–${last}`) + ` / ${pages.length}`;
+        }
+        $("arrow-left").disabled = current === 0;
+        $("arrow-right").disabled = current === slides.length - 1;
+        $("slider").max = slides.length - 1;
+        $("slider").value = current;
+        preload();
+      }
+
+      // Precarga las páginas de los dos slides siguientes
+      function preload() {
+        slides.slice(current + 1, current + 3).forEach((s) => s !== "end" && s.forEach((p) => (new Image().src = pages[p])));
+      }
+
+      function goTo(n) {
+        n = Math.max(0, Math.min(slides.length - 1, n));
+        if (n === current) return;
+        current = n;
+        render();
+      }
+      const forward = () => goTo(current + 1);
+      const back = () => goTo(current - 1);
+
+      // Al cambiar el tamaño, recalcula pares y mantiene la página actual
+      function rebuild() {
+        const slide = slides[current];
+        const page = slide === "end" ? null : slide?.[0] ?? 0;
+        slides = buildSlides();
+        current = page === null ? slides.length - 1 : slides.findIndex((s) => s !== "end" && s.includes(page));
+        if (current < 0) current = 0;
+        render();
+      }
+
+      // ---------- Controles ----------
+      $("arrow-right").onclick = forward;
+      $("arrow-left").onclick = back;
+      $("slider").oninput = (e) => goTo(Number(e.target.value));
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        if (e.key === "ArrowRight") forward();
+        if (e.key === "ArrowLeft") back();
+      });
+
+      // Clic: tercio izquierdo = atrás, derecho = adelante, centro = mostrar/ocultar overlay
+      stage.addEventListener("click", (e) => {
+        if (slides[current] === "end") return;
+        const x = e.clientX / innerWidth;
+        if (x < 0.33) back();
+        else if (x > 0.67) forward();
+        else document.body.classList.toggle("ui-hidden");
+      });
+
+      // Deslizar en pantallas táctiles (hacia la izquierda = avanzar)
+      let touchX = null;
+      stage.addEventListener("touchstart", (e) => (touchX = e.touches[0].clientX), { passive: true });
+      stage.addEventListener("touchend", (e) => {
+        if (touchX === null) return;
+        const dx = e.changedTouches[0].clientX - touchX;
+        if (Math.abs(dx) > 50) dx < 0 ? forward() : back();
+        touchX = null;
+      });
+
+      stage.addEventListener("contextmenu", (e) => slides[current] !== "end" && e.preventDefault());
+
+      let resizeTimer;
+      addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(rebuild, 150); });
+
+      slides = buildSlides();
+      render();
+    })();
+  </script>
+</body>
+</html>

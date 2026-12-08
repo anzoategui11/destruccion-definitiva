@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cómic</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-page="biblioteca.html">
+  <header id="site-header"></header>
+
+  <main class="container" id="content"></main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    (async () => {
+      const comic = (await getComics()).find((c) => c.id === qs("id"));
+      const el = document.getElementById("content");
+      if (!comic) {
+        el.innerHTML = `<h1 class="page-title">Cómic no encontrado</h1><a class="back-link" href="biblioteca.html">← Volver a la biblioteca</a>`;
+        return;
+      }
+      document.title = comic.title;
+      const uni = UNIVERSES.find((u) => u.id === comic.universe);
+      const firstEp = comic.episodes[0];
+      // Cómics subidos desde el panel: un único bloque de páginas
+      const pageCount = comic.pageCount || 0;
+      const startLabel = comic.uploaded ? "COMENZAR A LEER" : "Leer primer capítulo";
+      el.innerHTML = `
+        <a class="back-link" href="biblioteca.html">← Volver a la biblioteca</a>
+        <div class="comic-detail">
+          <img src="${comic.cover}" alt="${esc(comic.title)}">
+          <div class="meta">
+            <div>${(comic.genres.length ? comic.genres : ["CÓMIC"]).map((g) => `<span class="tag">${esc(g)}</span>`).join("")}</div>
+            <h1>${esc(comic.title)}</h1>
+            ${comic.author ? `<p class="muted">${esc(comic.author)}</p>` : ""}
+            <p class="desc">${esc(comic.description)}</p>
+            ${comic.uploaded ? `<p class="muted" style="margin-bottom:16px">${pageCount} páginas disponibles</p>` : ""}
+            ${firstEp ? `<a class="btn" href="lector.html?comic=${comic.id}&ep=${firstEp.num}">${startLabel}</a>`
+                      : `<button class="btn" disabled>TODAVÍA NO HAY PÁGINAS</button>`}
+            ${uni ? `<p style="margin-top:16px"><a style="color:var(--glow)" href="universo-detalle.html?id=${uni.id}">Universo: ${esc(uni.name)} →</a></p>` : ""}
+          </div>
+        </div>
+        ${comic.uploaded ? "" : `
+        <section class="episodes">
+          <h2 style="margin-bottom:16px">Capítulos</h2>
+          ${comic.episodes.slice().reverse().map((ep) => `
+            <a class="episode-row" href="lector.html?comic=${comic.id}&ep=${ep.num}">
+              <img src="${ep.thumb}" alt="">
+              <div>
+                <div class="ep-num">#${ep.num}</div>
+                <div>${esc(ep.title)}</div>
+                <div class="ep-date">${esc(ep.date)}</div>
+              </div>
+            </a>`).join("") || `<p class="muted">Aún no hay capítulos publicados.</p>`}
+        </section>`}`;
+    })();
+  </script>
+</body>
+</html>
