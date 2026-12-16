@@ -80,7 +80,7 @@
       const idx = Math.max(0, comic.episodes.findIndex((e) => e.num === epNum));
       const ep = comic.episodes[idx];
       const next = comic.episodes[idx + 1];
-      const pages = ep.pages || (await getUploadedPages(comic.id));
+      const pages = ep.pages || [];
 
       // Contadores: placeholders hasta que existan las funciones reales
       const counts = { likes: ep.likes || 0, comments: ep.comments || 0, favorites: comic.favorites || 0 };

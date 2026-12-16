@@ -12,189 +12,256 @@
 
   <main class="container">
     <h1 class="page-title">Panel de publicación</h1>
-    <p class="page-sub">Creá la ficha del cómic y cargá todas sus páginas juntas.</p>
+    <p class="page-sub" id="intro">Verificando sesión…</p>
 
-    <!-- 1. Ficha del cómic -->
-    <section class="panel">
-      <h3>1. Crear o editar la ficha del cómic</h3>
-      <label for="comicSelect">Seleccionar un cómic existente</label>
-      <select id="comicSelect"></select>
-      <label for="comicTitle">Título</label>
-      <input id="comicTitle" placeholder="Nombre del cómic">
-      <label for="comicTag">Categoría / temporada</label>
-      <input id="comicTag" placeholder="TEMPORADA 1, SPIN-OFF...">
-      <label for="comicDescription">Descripción</label>
-      <textarea id="comicDescription" rows="3" placeholder="Descripción del cómic"></textarea>
-      <label for="coverFile">Imagen de portada</label>
-      <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
-      <div class="row">
-        <button class="btn" id="saveComic">Guardar ficha</button>
-        <button class="btn secondary" id="newComic">Crear cómic nuevo</button>
-      </div>
-      <p class="status" id="comicStatus"></p>
+    <!-- Inicio de sesión (solo equipo) -->
+    <section class="panel hidden" id="loginPanel">
+      <h3>Acceso del equipo</h3>
+      <p class="muted" style="font-size:14px;margin-top:6px">Solo los miembros autorizados pueden publicar. Iniciá sesión con tu cuenta de GitHub.</p>
+      <p class="status" id="loginError"></p>
+      <div class="row"><a class="btn" href="/api/auth/login">Iniciar sesión con GitHub</a></div>
     </section>
 
-    <!-- 2. Subir páginas -->
-    <section class="panel">
-      <h3>2. Subir el cómic completo</h3>
-      <p class="muted" style="font-size:14px">Seleccioná todas las páginas de una sola vez. El lector las mostrará una debajo de otra.</p>
-      <label for="pagesComic">Cómic al que pertenecen las páginas</label>
-      <select id="pagesComic"></select>
-      <label for="allPages">Todas las páginas (JPG, PNG o WEBP)</label>
-      <input id="allPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-      <p class="notice">Para conservar el orden, nombrá los archivos así: 001.jpg, 002.jpg, 003.jpg… También podés usar nombres como pagina-1.jpg, pagina-2.jpg. Si volvés a subir páginas a un cómic, se reemplazará el conjunto anterior completo.</p>
-      <div class="row"><button class="btn" id="uploadAll">SUBIR CÓMIC COMPLETO</button></div>
-      <div class="upload-progress"><div id="uploadProgress"></div></div>
-      <p class="status" id="uploadStatus"></p>
-    </section>
+    <div id="adminArea" class="hidden">
+      <p class="muted" style="font-size:14px">Sesión: <b id="who"></b> · <a href="/api/auth/logout" style="color:var(--glow)">Cerrar sesión</a></p>
 
-    <!-- 3. Administrar -->
-    <section class="panel">
-      <h3>3. Administrar cómics</h3>
-      <label for="manageComic">Seleccionar cómic</label>
-      <select id="manageComic"></select>
-      <div id="manageInfo"></div>
-    </section>
+      <!-- 1. Ficha del cómic -->
+      <section class="panel">
+        <h3>1. Crear o editar la ficha del cómic</h3>
+        <label for="comicSelect">Seleccionar un cómic existente</label>
+        <select id="comicSelect"></select>
+        <label for="comicTitle">Título</label>
+        <input id="comicTitle" placeholder="Nombre del cómic" maxlength="200">
+        <label for="comicTag">Categoría / temporada</label>
+        <input id="comicTag" placeholder="TEMPORADA 1, SPIN-OFF..." maxlength="60">
+        <label for="comicDescription">Descripción</label>
+        <textarea id="comicDescription" rows="3" placeholder="Descripción del cómic" maxlength="4000"></textarea>
+        <label for="coverFile">Imagen de portada</label>
+        <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="row">
+          <button class="btn" id="saveComic">Guardar ficha</button>
+          <button class="btn secondary" id="newComic">Crear cómic nuevo</button>
+        </div>
+        <p class="status" id="comicStatus"></p>
+      </section>
 
-    <p class="notice"><b>Importante:</b> esta versión guarda las imágenes en este navegador y dispositivo mediante IndexedDB. Podés probar un cómic largo, pero las 370 páginas pueden ocupar bastante espacio y el navegador puede imponer un límite. Esta carga todavía no publica las imágenes en internet para otros visitantes. Para que todos puedan leerlo desde cualquier dispositivo, habrá que conectar un almacenamiento online y proteger el panel de publicación.</p>
+      <!-- 2. Subir páginas -->
+      <section class="panel">
+        <h3>2. Subir el cómic completo</h3>
+        <p class="muted" style="font-size:14px">Seleccioná todas las páginas de una sola vez. El lector las mostrará en orden, de a pares.</p>
+        <label for="pagesComic">Cómic al que pertenecen las páginas</label>
+        <select id="pagesComic"></select>
+        <label for="allPages">Todas las páginas (JPG, PNG o WEBP)</label>
+        <input id="allPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+        <p class="notice">Para conservar el orden, nombrá los archivos así: 001.jpg, 002.jpg, 003.jpg… También podés usar nombres como pagina-1.jpg, pagina-2.jpg. Si volvés a subir páginas a un cómic, se reemplazará el conjunto anterior completo. Recomendado: WEBP o JPG de menos de 1 MB por página.</p>
+        <div class="row"><button class="btn" id="uploadAll">SUBIR CÓMIC COMPLETO</button></div>
+        <div class="upload-progress"><div id="uploadProgress"></div></div>
+        <p class="status" id="uploadStatus"></p>
+      </section>
+
+      <!-- 3. Administrar -->
+      <section class="panel">
+        <h3>3. Administrar cómics</h3>
+        <label for="manageComic">Seleccionar cómic</label>
+        <select id="manageComic"></select>
+        <div id="manageInfo"></div>
+      </section>
+
+      <p class="notice"><b>Importante:</b> cada cambio se guarda en el repositorio de GitHub y el sitio público se actualiza solo en 1–2 minutos.</p>
+    </div>
   </main>
 
   <footer id="site-footer"></footer>
 
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
-  <script src="js/store.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
+    const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
+    let comics = [];
 
-    async function refresh(selectId) {
-      const comics = await Store.all("comics");
-      const opts = comics.map((c) => `<option value="${c.id}">${esc(c.title)}</option>`).join("");
+    const ERRORS = {
+      "no-autorizado": "Tu cuenta de GitHub no está en la lista del equipo. Pedile acceso a un administrador.",
+      estado: "La sesión expiró durante el inicio. Probá de nuevo.",
+      github: "GitHub no respondió como se esperaba. Probá de nuevo.",
+    };
+
+    // ---------- API ----------
+    async function api(path, { method = "GET", body, raw } = {}) {
+      const res = await fetch(path, {
+        method,
+        credentials: "same-origin",
+        headers: body === undefined ? {} : { "Content-Type": raw ? "text/plain" : "application/json" },
+        body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { location.reload(); throw new Error("Sesión vencida"); }
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+      return data;
+    }
+
+    const toBase64 = (file) => new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1]);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+    const extOf = (file) => ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
+
+    async function uploadImage(file, tries = 3) {
+      for (let i = 1; ; i++) {
+        try {
+          const { sha } = await api("/api/admin/blob", { method: "POST", body: await toBase64(file), raw: true });
+          return { sha, ext: extOf(file) };
+        } catch (e) {
+          if (i >= tries) throw new Error(`${file.name}: ${e.message}`);
+          await new Promise((r) => setTimeout(r, 1000 * i));
+        }
+      }
+    }
+
+    function checkImages(files) {
+      const bad = files.find((f) => !extOf(f));
+      if (bad) return `"${bad.name}" no es JPG, PNG o WEBP.`;
+      const big = files.find((f) => f.size > 20 * 1024 * 1024);
+      if (big) return `"${big.name}" supera los 20 MB.`;
+      return null;
+    }
+
+    // ---------- Pantalla ----------
+    function fillSelects(selectId) {
+      const opts = comics.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("");
       $("comicSelect").innerHTML = `<option value="">— Cómic nuevo —</option>` + opts;
       $("pagesComic").innerHTML = $("manageComic").innerHTML = opts || `<option value="">No hay cómics</option>`;
-      const id = selectId || comics[0]?.id || "";
-      if (id) {
-        ["comicSelect", "pagesComic", "manageComic"].forEach((s) => ($(s).value = id));
-        await loadComicForm(id);
-      } else clearComicForm();
-      await refreshManage();
+      const id = selectId ?? comics[0]?.id ?? "";
+      if (id) ["comicSelect", "pagesComic", "manageComic"].forEach((s) => ($(s).value = id));
+      loadComicForm(id);
+      refreshManage();
     }
 
-    function clearComicForm() {
-      $("comicSelect").value = "";
-      ["comicTitle", "comicTag", "comicDescription", "coverFile"].forEach((f) => ($(f).value = ""));
-    }
-
-    async function loadComicForm(id) {
-      const c = await Store.get("comics", id);
-      if (!c) return clearComicForm();
-      $("comicSelect").value = id;
-      $("comicTitle").value = c.title;
-      $("comicTag").value = c.tag || "";
-      $("comicDescription").value = c.description || "";
+    function loadComicForm(id) {
+      const c = comics.find((x) => x.id === id);
+      $("comicSelect").value = c ? id : "";
+      $("comicTitle").value = c?.title || "";
+      $("comicTag").value = c?.tag || "";
+      $("comicDescription").value = c?.description || "";
       $("coverFile").value = "";
     }
 
-    $("comicSelect").onchange = (e) => (e.target.value ? loadComicForm(e.target.value) : clearComicForm());
-    $("newComic").onclick = () => { clearComicForm(); $("comicStatus").textContent = ""; $("comicTitle").focus(); };
+    $("comicSelect").onchange = (e) => loadComicForm(e.target.value);
+    $("newComic").onclick = () => { loadComicForm(""); $("comicStatus").textContent = ""; $("comicTitle").focus(); };
 
-    const readAsDataURL = (f) => new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = reject;
-      r.readAsDataURL(f);
-    });
+    async function busy(button, statusEl, fn) {
+      button.disabled = true;
+      try { await fn(); }
+      catch (e) { statusEl.textContent = "No se pudo guardar: " + e.message; }
+      finally { button.disabled = false; }
+    }
 
     // 1. Guardar ficha
-    $("saveComic").onclick = async () => {
+    $("saveComic").onclick = () => busy($("saveComic"), $("comicStatus"), async () => {
       const title = $("comicTitle").value.trim();
       if (!title) return alert("Escribí el título del cómic.");
-      const id = $("comicSelect").value || uid();
-      const existing = (await Store.get("comics", id)) || {};
-      let cover = existing.cover || "";
-      const f = $("coverFile").files[0];
-      if (f) {
-        if (f.size > 12 * 1024 * 1024) return alert("La portada supera los 12 MB.");
-        cover = await readAsDataURL(f);
-      }
-      await Store.put("comics", {
-        ...existing, id, title, cover,
-        tag: $("comicTag").value.trim(),
-        description: $("comicDescription").value.trim(),
-        updated: new Date().toISOString().slice(0, 10),
+      const file = $("coverFile").files[0];
+      if (file) { const err = checkImages([file]); if (err) return alert(err); }
+      $("comicStatus").textContent = file ? "Subiendo portada…" : "Guardando…";
+      const cover = file ? await uploadImage(file) : undefined;
+      $("comicStatus").textContent = "Guardando…";
+      const res = await api("/api/admin/comic", {
+        method: "POST",
+        body: {
+          id: $("comicSelect").value || undefined,
+          title,
+          tag: $("comicTag").value.trim(),
+          description: $("comicDescription").value.trim(),
+          cover,
+        },
       });
-      await refresh(id);
-      $("comicStatus").textContent = "Ficha guardada en este dispositivo.";
-    };
+      comics = res.comics;
+      fillSelects(res.id);
+      $("comicStatus").textContent = "Ficha guardada. Se verá en el sitio en 1–2 minutos.";
+    });
 
     // 2. Subir todas las páginas
-    $("uploadAll").onclick = async () => {
+    $("uploadAll").onclick = () => busy($("uploadAll"), $("uploadStatus"), async () => {
       const comicId = $("pagesComic").value;
       const files = [...$("allPages").files];
       if (!comicId) return alert("Primero creá y guardá la ficha del cómic.");
       if (!files.length) return alert("Seleccioná las páginas del cómic.");
-      if (files.some((f) => !f.type.startsWith("image/"))) return alert("Solo se permiten archivos de imagen.");
+      const err = checkImages(files);
+      if (err) return alert(err);
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
-      const c = await Store.get("comics", comicId);
-      if (!c) return;
-      const revision = uid();
       const bar = $("uploadProgress"), status = $("uploadStatus");
-      $("uploadAll").disabled = true;
       bar.style.width = "0%";
-      status.textContent = `Preparando ${files.length} páginas…`;
-      try {
-        const batchSize = 15;
-        for (let start = 0; start < files.length; start += batchSize) {
-          const end = Math.min(start + batchSize, files.length);
-          const batch = [];
-          for (let i = start; i < end; i++) {
-            batch.push({ id: `${comicId}_${revision}_${i}`, comicId, revision, order: i, name: files[i].name, blob: files[i] });
-          }
-          await Store.putMany("pages", batch);
-          bar.style.width = Math.round((end / files.length) * 100) + "%";
-          status.textContent = `Guardando páginas: ${end} de ${files.length}`;
+      const results = new Array(files.length);
+      let done = 0, next = 0;
+      // 4 subidas en paralelo
+      async function worker() {
+        while (next < files.length) {
+          const i = next++;
+          results[i] = await uploadImage(files[i]);
+          done++;
+          bar.style.width = Math.round((done / files.length) * 95) + "%";
+          status.textContent = `Subiendo páginas: ${done} de ${files.length}`;
         }
-        await Store.put("comics", { ...c, activeRevision: revision, pageCount: files.length, updated: new Date().toISOString().slice(0, 10) });
-        // Borra el conjunto anterior solo cuando el nuevo quedó completo
-        const old = (await Store.pagesOf(comicId)).filter((p) => p.revision !== revision).map((p) => p.id);
-        for (let i = 0; i < old.length; i += 100) await Store.deleteMany("pages", old.slice(i, i + 100));
-        status.textContent = `¡Cómic guardado! ${files.length} páginas en orden.`;
-        $("allPages").value = "";
-        await refresh(comicId);
-      } catch (err) {
-        console.error(err);
-        status.textContent = "No se pudo completar la carga. Puede faltar espacio disponible en el navegador. Tus páginas anteriores se mantienen si la carga no llegó a finalizar.";
-      } finally {
-        $("uploadAll").disabled = false;
       }
-    };
+      await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
+
+      status.textContent = "Guardando el cómic…";
+      const res = await api("/api/admin/pages", { method: "POST", body: { id: comicId, pages: results } });
+      bar.style.width = "100%";
+      comics = res.comics;
+      fillSelects(comicId);
+      $("allPages").value = "";
+      status.textContent = `¡Cómic guardado! ${res.count} páginas en orden. Se verá en el sitio en 1–2 minutos.`;
+    });
 
     // 3. Administrar
     $("manageComic").onchange = refreshManage;
-    async function refreshManage() {
-      const id = $("manageComic").value;
-      const c = id && (await Store.get("comics", id));
+    function refreshManage() {
+      const c = comics.find((x) => x.id === $("manageComic").value);
       if (!c) { $("manageInfo").innerHTML = `<p class="muted" style="margin-top:12px">Todavía no hay cómics.</p>`; return; }
-      const count = (await Store.pagesOf(id)).filter((p) => p.revision === c.activeRevision).length;
+      const count = c.pages.length;
+      const id = encodeURIComponent(c.id);
       $("manageInfo").innerHTML = `
-        <p class="muted" style="margin-top:12px">${count} páginas guardadas en este dispositivo.</p>
+        <p class="muted" style="margin-top:12px">${count} páginas publicadas · última edición ${esc(c.updated || "—")}${c.updatedBy ? ` por @${esc(c.updatedBy)}` : ""}</p>
         <p class="notice">Al volver a cargar el cómic completo, se sustituirán estas ${count} páginas por la nueva selección.</p>
         <div class="row">
           <a class="btn secondary" href="comic.html?id=${id}">Ver ficha</a>
           ${count ? `<a class="btn secondary" href="lector.html?comic=${id}&ep=1">Abrir en el lector</a>` : ""}
           <button class="btn danger" id="deleteComic">Eliminar cómic</button>
-        </div>`;
-      $("deleteComic").onclick = async () => {
-        if (!confirm(`¿Eliminar "${c.title}" y sus ${count} páginas de este dispositivo? No se puede deshacer.`)) return;
-        const ids = (await Store.pagesOf(id)).map((p) => p.id);
-        for (let i = 0; i < ids.length; i += 100) await Store.deleteMany("pages", ids.slice(i, i + 100));
-        await Store.deleteMany("comics", [id]);
-        await refresh();
-      };
+        </div>
+        <p class="status" id="manageStatus"></p>`;
+      $("deleteComic").onclick = () => busy($("deleteComic"), $("manageStatus"), async () => {
+        if (!confirm(`¿Eliminar "${c.title}" y sus ${count} páginas del sitio? Se puede recuperar desde el historial de GitHub, pero desaparecerá del sitio.`)) return;
+        $("manageStatus").textContent = "Eliminando…";
+        const res = await api(`/api/admin/comic?id=${id}`, { method: "DELETE" });
+        comics = res.comics;
+        fillSelects();
+      });
     }
 
-    refresh().catch(() => alert("No se pudo abrir el almacenamiento del navegador. Probá con un navegador actualizado."));
+    // ---------- Inicio ----------
+    (async () => {
+      const err = new URLSearchParams(location.search).get("error");
+      const me = await fetch("/api/auth/me", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({}));
+      if (!me.user) {
+        $("intro").textContent = "Esta sección es solo para el equipo.";
+        $("loginError").textContent = ERRORS[err] || "";
+        show("loginPanel");
+        return;
+      }
+      $("intro").textContent = "Creá la ficha del cómic y cargá todas sus páginas juntas.";
+      $("who").textContent = "@" + me.user;
+      show("adminArea");
+      try {
+        comics = (await api("/api/admin/comics")).comics;
+        fillSelects();
+      } catch (e) {
+        $("comicStatus").textContent = "No se pudo leer la lista de cómics: " + e.message;
+      }
+    })();
   </script>
 </body>
 </html>
