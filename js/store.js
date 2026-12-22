@@ -61,7 +61,7 @@ async function getPublished() {
     .catch((e) => { console.error("No se pudieron cargar los cómics publicados:", e); return []; }));
 }
 
-// Todos los cómics: primero los publicados, luego los de ejemplo de data.js.
+// Todos los cómics: primero los publicados, luego los agregados a mano en data.js.
 async function getComics() {
   return [...(await getPublished()), ...COMICS].map(prepareComic);
 }

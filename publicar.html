@@ -127,10 +127,24 @@
       return data;
     }
 
+    const READ_HELP = "Si está en la nube (Google Fotos, Drive), descargalo primero al dispositivo. Después volvé a elegir los archivos y probá de nuevo.";
+
+    // Detecta archivos que el dispositivo no puede abrir (movidos, borrados o solo en la nube)
+    // antes de empezar a subir.
+    async function checkReadable(files) {
+      const bad = [];
+      for (const f of files) {
+        try { await f.slice(0, 1).arrayBuffer(); } catch { bad.push(f.name); }
+      }
+      if (!bad.length) return;
+      const names = bad.slice(0, 5).join(", ") + (bad.length > 5 ? ` y ${bad.length - 5} más` : "");
+      throw new Error(`el dispositivo no pudo leer ${plural(bad.length, "archivo", "archivos")}: ${names}. ${READ_HELP}`);
+    }
+
     const toBase64 = (file) => new Promise((resolve, reject) => {
       const r = new FileReader();
       r.onload = () => resolve(String(r.result).split(",")[1]);
-      r.onerror = reject;
+      r.onerror = () => reject(new Error(`el dispositivo no pudo leer el archivo (${r.error?.name || "error desconocido"}). ${READ_HELP}`));
       r.readAsDataURL(file);
     });
     const extOf = (file) => ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
@@ -372,12 +386,16 @@
     // Sube las imágenes de a 4 en paralelo, conservando el orden.
     async function uploadPages(files, say) {
       const results = new Array(files.length);
-      let done = 0, next = 0;
+      let done = 0, next = 0, failed = false;
+      say("Revisando los archivos…");
+      await checkReadable(files);
       say(`Subiendo páginas: 0 de ${files.length}`);
       async function worker() {
-        while (next < files.length) {
+        while (next < files.length && !failed) {
           const i = next++;
-          results[i] = await uploadImage(files[i]);
+          try { results[i] = await uploadImage(files[i]); }
+          catch (e) { failed = true; throw e; }
+          if (failed) return; // otra página falló: no tapar el mensaje de error
           done++;
           $("uploadProgress").style.width = Math.round((done / files.length) * 95) + "%";
           say(`Subiendo páginas: ${done} de ${files.length}`);

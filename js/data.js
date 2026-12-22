@@ -1,7 +1,6 @@
 // ============================================================
 //  DATOS DEL SITIO
-//  Edita este archivo para agregar cómics, capítulos, fanarts
-//  y universos. Cuando subas imágenes reales, reemplaza las
+//  Edita este archivo para agregar fanarts y universos. Cuando subas imágenes reales, reemplaza las
 //  llamadas a ph(...) por rutas, p. ej. "img/comics/mi-comic/portada.jpg"
 // ============================================================
 
@@ -20,11 +19,6 @@ function ph(w, h, label, hue = 340) {
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
-// Genera N páginas placeholder para un episodio.
-function phPages(n, title, hue) {
-  return Array.from({ length: n }, (_, i) => ph(760, 1100, `${title} · pág. ${i + 1}`, hue));
-}
-
 const SITE = {
   // Sitio donde viven los cómics publicados (repo destruccion-definitiva-contenido).
   contentUrl: "https://destruccion-definitiva-contenido.pages.dev",
@@ -37,65 +31,9 @@ const SITE = {
 };
 
 // ---------- Cómics ----------
-// Cómic → temporadas (`seasons`) → capítulos (`chapters`) → `pages`: imágenes en orden de lectura.
-const COMICS = [
-  {
-    id: "comic-1",
-    title: "Título del cómic 1",
-    author: "Autor",
-    genres: ["Acción", "Fantasía"],
-    universe: "universo-1",
-    cover: ph(600, 800, "Portada 1", 345),
-    description: "Sinopsis del cómic. Reemplaza este texto con la descripción real.",
-    seasons: [
-      { num: 1, title: "", chapters: [
-        { num: 1, title: "", date: "2026-12-01", thumb: ph(400, 250, "Cap. 1", 345), pages: phPages(6, "Cap. 1", 345) },
-        { num: 2, title: "", date: "2026-12-08", thumb: ph(400, 250, "Cap. 2", 345), pages: phPages(6, "Cap. 2", 345) },
-      ] },
-      { num: 2, title: "El regreso", chapters: [
-        { num: 1, title: "", date: "2026-12-15", thumb: ph(400, 250, "T2 · Cap. 1", 345), pages: phPages(4, "T2 · Cap. 1", 345) },
-      ] },
-    ],
-  },
-  {
-    id: "comic-2",
-    title: "Título del cómic 2",
-    author: "Autor",
-    genres: ["Ciencia ficción"],
-    universe: "universo-2",
-    cover: ph(600, 800, "Portada 2", 200),
-    description: "Sinopsis del cómic.",
-    seasons: [
-      { num: 1, title: "", chapters: [
-        { num: 1, title: "", date: "2026-11-20", thumb: ph(400, 250, "Cap. 1", 200), pages: phPages(5, "Cap. 1", 200) },
-      ] },
-    ],
-  },
-  {
-    id: "comic-3",
-    title: "Título del cómic 3",
-    author: "Autor",
-    genres: ["Misterio"],
-    universe: "universo-3",
-    cover: ph(600, 800, "Portada 3", 120),
-    description: "Sinopsis del cómic.",
-    seasons: [
-      { num: 1, title: "", chapters: [
-        { num: 1, title: "", date: "2026-11-10", thumb: ph(400, 250, "Cap. 1", 120), pages: phPages(5, "Cap. 1", 120) },
-      ] },
-    ],
-  },
-  {
-    id: "comic-4",
-    title: "Título del cómic 4",
-    author: "Autor",
-    genres: ["Drama"],
-    universe: "universo-4",
-    cover: ph(600, 800, "Portada 4", 40),
-    description: "Sinopsis del cómic.",
-    seasons: [],
-  },
-];
+// Los cómics se publican desde "Publicar / editar" y se guardan en el repo de contenido.
+// Esta lista es solo para agregar alguno a mano; normalmente queda vacía.
+const COMICS = [];
 
 // ---------- Fanarts ----------
 const FANARTS = [
