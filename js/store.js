@@ -1,7 +1,7 @@
 // ============================================================
 //  Cómics publicados desde "Publicar / editar".
-//  Se guardan en el repo de GitHub (content/comics.json + imágenes)
-//  y el sitio los lee como archivos normales.
+//  Se guardan en un repo aparte (destruccion-definitiva-contenido), que
+//  Cloudflare publica en SITE.contentUrl: content/comics.json + imágenes.
 //  Estructura: cómic → temporadas (seasons) → capítulos (chapters) → páginas
 // ============================================================
 
@@ -15,9 +15,12 @@ const comicUrl = (c, season) =>
 const chapterUrl = (c, ch) =>
   `lector.html?comic=${encodeURIComponent(c.id)}&t=${ch.season.num}&c=${ch.num}`;
 
+// Las rutas publicadas ("content/...") apuntan al sitio de contenido.
+const contentSrc = (path) => (path?.startsWith("content/") ? `${SITE.contentUrl}/${path}` : path);
+
 // Deja un cómic (publicado o de data.js) listo para mostrar.
 function prepareComic(c) {
-  const cover = c.cover || ph(600, 800, esc(c.title), 280);
+  const cover = contentSrc(c.cover) || ph(600, 800, esc(c.title), 280);
   // Cómics publicados antes de que existieran las temporadas: `pages` directo.
   const seasons = c.seasons ||
     (c.pages?.length ? [{ num: 1, title: "", chapters: [{ num: 1, title: "", pages: c.pages, updated: c.updated }] }] : []);
@@ -33,14 +36,17 @@ function prepareComic(c) {
   // Las temporadas sin capítulos solo se ven en el panel de publicación.
   comic.seasons = seasons.filter((s) => s.chapters.length).map((s) => {
     const season = { num: s.num, title: s.title || "" };
-    season.chapters = s.chapters.map((ch) => ({
-      num: ch.num,
-      title: ch.title || "",
-      date: ch.date || ch.updated || "",
-      thumb: ch.thumb || ch.pages[0] || cover,
-      pages: ch.pages,
-      season,
-    }));
+    season.chapters = s.chapters.map((ch) => {
+      const pages = ch.pages.map(contentSrc);
+      return {
+        num: ch.num,
+        title: ch.title || "",
+        date: ch.date || ch.updated || "",
+        thumb: ch.thumb || pages[0] || cover,
+        pages,
+        season,
+      };
+    });
     return season;
   });
   // Todos los capítulos seguidos, para pasar de una temporada a la siguiente.
@@ -50,9 +56,9 @@ function prepareComic(c) {
 
 let publishedCache;
 async function getPublished() {
-  return (publishedCache ||= fetch("content/comics.json", { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : []))
-    .catch(() => []));
+  return (publishedCache ||= fetch(`${SITE.contentUrl}/content/comics.json`, { cache: "no-cache" })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .catch((e) => { console.error("No se pudieron cargar los cómics publicados:", e); return []; }));
 }
 
 // Todos los cómics: primero los publicados, luego los de ejemplo de data.js.

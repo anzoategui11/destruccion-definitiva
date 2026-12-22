@@ -26,6 +26,8 @@ function phPages(n, title, hue) {
 }
 
 const SITE = {
+  // Sitio donde viven los cómics publicados (repo destruccion-definitiva-contenido).
+  contentUrl: "https://destruccion-definitiva-contenido.pages.dev",
   name: "DESTRUCCIÓN DEFINITIVA",
   subtitle: ": ORÍGENES",
   heroImage: ph(1920, 1080, "Imagen principal", 345),
