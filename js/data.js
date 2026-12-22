@@ -1,6 +1,6 @@
 // ============================================================
 //  DATOS DEL SITIO
-//  Edita este archivo para agregar cómics, episodios, fanarts
+//  Edita este archivo para agregar cómics, capítulos, fanarts
 //  y universos. Cuando subas imágenes reales, reemplaza las
 //  llamadas a ph(...) por rutas, p. ej. "img/comics/mi-comic/portada.jpg"
 // ============================================================
@@ -35,7 +35,7 @@ const SITE = {
 };
 
 // ---------- Cómics ----------
-// Cada episodio tiene `pages`: lista de imágenes en orden de lectura (vertical).
+// Cómic → temporadas (`seasons`) → capítulos (`chapters`) → `pages`: imágenes en orden de lectura.
 const COMICS = [
   {
     id: "comic-1",
@@ -45,9 +45,14 @@ const COMICS = [
     universe: "universo-1",
     cover: ph(600, 800, "Portada 1", 345),
     description: "Sinopsis del cómic. Reemplaza este texto con la descripción real.",
-    episodes: [
-      { num: 1, title: "Capítulo 1", date: "2026-12-01", thumb: ph(400, 250, "Cap. 1", 345), pages: phPages(6, "Cap. 1", 345) },
-      { num: 2, title: "Capítulo 2", date: "2026-12-08", thumb: ph(400, 250, "Cap. 2", 345), pages: phPages(6, "Cap. 2", 345) },
+    seasons: [
+      { num: 1, title: "", chapters: [
+        { num: 1, title: "", date: "2026-12-01", thumb: ph(400, 250, "Cap. 1", 345), pages: phPages(6, "Cap. 1", 345) },
+        { num: 2, title: "", date: "2026-12-08", thumb: ph(400, 250, "Cap. 2", 345), pages: phPages(6, "Cap. 2", 345) },
+      ] },
+      { num: 2, title: "El regreso", chapters: [
+        { num: 1, title: "", date: "2026-12-15", thumb: ph(400, 250, "T2 · Cap. 1", 345), pages: phPages(4, "T2 · Cap. 1", 345) },
+      ] },
     ],
   },
   {
@@ -58,8 +63,10 @@ const COMICS = [
     universe: "universo-2",
     cover: ph(600, 800, "Portada 2", 200),
     description: "Sinopsis del cómic.",
-    episodes: [
-      { num: 1, title: "Capítulo 1", date: "2026-11-20", thumb: ph(400, 250, "Cap. 1", 200), pages: phPages(5, "Cap. 1", 200) },
+    seasons: [
+      { num: 1, title: "", chapters: [
+        { num: 1, title: "", date: "2026-11-20", thumb: ph(400, 250, "Cap. 1", 200), pages: phPages(5, "Cap. 1", 200) },
+      ] },
     ],
   },
   {
@@ -70,8 +77,10 @@ const COMICS = [
     universe: "universo-3",
     cover: ph(600, 800, "Portada 3", 120),
     description: "Sinopsis del cómic.",
-    episodes: [
-      { num: 1, title: "Capítulo 1", date: "2026-11-10", thumb: ph(400, 250, "Cap. 1", 120), pages: phPages(5, "Cap. 1", 120) },
+    seasons: [
+      { num: 1, title: "", chapters: [
+        { num: 1, title: "", date: "2026-11-10", thumb: ph(400, 250, "Cap. 1", 120), pages: phPages(5, "Cap. 1", 120) },
+      ] },
     ],
   },
   {
@@ -82,7 +91,7 @@ const COMICS = [
     universe: "universo-4",
     cover: ph(600, 800, "Portada 4", 40),
     description: "Sinopsis del cómic.",
-    episodes: [],
+    seasons: [],
   },
 ];
 

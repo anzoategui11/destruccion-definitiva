@@ -22,7 +22,7 @@
   <script src="js/store.js"></script>
   <script>
     getComics().then((comics) => {
-      document.getElementById("comics").innerHTML = comics.map(comicCard).join("") ||
+      document.getElementById("comics").innerHTML = comics.map((c) => comicCard(c, { showSeasons: true })).join("") ||
         `<div class="empty">Todavía no hay cómics. Agregalos desde <a href="publicar.html">Publicar / editar</a>.</div>`;
     });
   </script>

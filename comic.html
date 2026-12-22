@@ -26,38 +26,55 @@
       }
       document.title = comic.title;
       const uni = UNIVERSES.find((u) => u.id === comic.universe);
-      const firstEp = comic.episodes[0];
-      // Cómics subidos desde el panel: un único bloque de páginas
-      const pageCount = comic.pageCount || 0;
-      const startLabel = comic.uploaded ? "COMENZAR A LEER" : "Leer primer capítulo";
+      const first = comic.chapters[0];
+      const counts = `${plural(comic.seasons.length, "temporada", "temporadas")} · ${plural(comic.chapters.length, "capítulo", "capítulos")}`;
       el.innerHTML = `
         <a class="back-link" href="biblioteca.html">← Volver a la biblioteca</a>
         <div class="comic-detail">
-          <img src="${comic.cover}" alt="${esc(comic.title)}">
+          <img src="${esc(comic.cover)}" alt="${esc(comic.title)}">
           <div class="meta">
             <div>${(comic.genres.length ? comic.genres : ["CÓMIC"]).map((g) => `<span class="tag">${esc(g)}</span>`).join("")}</div>
             <h1>${esc(comic.title)}</h1>
             ${comic.author ? `<p class="muted">${esc(comic.author)}</p>` : ""}
             <p class="desc">${esc(comic.description)}</p>
-            ${comic.uploaded ? `<p class="muted" style="margin-bottom:16px">${pageCount} páginas disponibles</p>` : ""}
-            ${firstEp ? `<a class="btn" href="lector.html?comic=${comic.id}&ep=${firstEp.num}">${startLabel}</a>`
-                      : `<button class="btn" disabled>TODAVÍA NO HAY PÁGINAS</button>`}
+            ${first ? `<p class="muted" style="margin-bottom:16px">${counts}</p>
+                       <a class="btn" href="${chapterUrl(comic, first)}">COMENZAR A LEER</a>`
+                    : `<button class="btn" disabled>TODAVÍA NO HAY CAPÍTULOS</button>`}
             ${uni ? `<p style="margin-top:16px"><a style="color:var(--glow)" href="universo-detalle.html?id=${uni.id}">Universo: ${esc(uni.name)} →</a></p>` : ""}
           </div>
         </div>
-        ${comic.uploaded ? "" : `
+        ${first ? `
         <section class="episodes">
           <h2 style="margin-bottom:16px">Capítulos</h2>
-          ${comic.episodes.slice().reverse().map((ep) => `
-            <a class="episode-row" href="lector.html?comic=${comic.id}&ep=${ep.num}">
-              <img src="${ep.thumb}" alt="">
+          <div class="season-tabs" id="seasons"></div>
+          <div id="chapters"></div>
+        </section>` : ""}`;
+      if (!first) return;
+
+      function showSeason(season) {
+        document.getElementById("seasons").innerHTML = comic.seasons.map((s) =>
+          `<button data-num="${s.num}" class="${s === season ? "active" : ""}" aria-pressed="${s === season}">${seasonLabel(s)}</button>`).join("");
+        document.getElementById("chapters").innerHTML =
+          (season.title ? `<p class="season-title">${esc(season.title)}</p>` : "") +
+          season.chapters.map((ch) => `
+            <a class="episode-row" href="${chapterUrl(comic, ch)}">
+              <img src="${esc(ch.thumb)}" alt="" loading="lazy">
               <div>
-                <div class="ep-num">#${ep.num}</div>
-                <div>${esc(ep.title)}</div>
-                <div class="ep-date">${esc(ep.date)}</div>
+                <div class="ep-num">${chapterLabel(ch)}</div>
+                ${ch.title ? `<div>${esc(ch.title)}</div>` : ""}
+                <div class="ep-date">${[ch.date && esc(ch.date), plural(ch.pages.length, "página", "páginas")].filter(Boolean).join(" · ")}</div>
               </div>
-            </a>`).join("") || `<p class="muted">Aún no hay capítulos publicados.</p>`}
-        </section>`}`;
+            </a>`).join("");
+      }
+      document.getElementById("seasons").onclick = (e) => {
+        const num = e.target.closest("button")?.dataset.num;
+        if (num === undefined) return;
+        const season = comic.seasons.find((s) => s.num === Number(num));
+        history.replaceState(null, "", `?id=${encodeURIComponent(comic.id)}&t=${season.num}`);
+        showSeason(season);
+      };
+      const wanted = qs("t");
+      showSeason(comic.seasons.find((s) => wanted !== null && s.num === Number(wanted)) || comic.seasons[0]);
     })();
   </script>
 </body>

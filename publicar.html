@@ -25,47 +25,73 @@
     <div id="adminArea" class="hidden">
       <p class="muted" style="font-size:14px">Sesión: <b id="who"></b> · <a href="/api/auth/logout" style="color:var(--glow)">Cerrar sesión</a></p>
 
+      <section class="panel">
+        <label for="comicSelect" style="margin-top:0">¿En qué cómic vas a trabajar?</label>
+        <select id="comicSelect"></select>
+      </section>
+
       <!-- 1. Ficha del cómic -->
       <section class="panel">
-        <h3>1. Crear o editar la ficha del cómic</h3>
-        <label for="comicSelect">Seleccionar un cómic existente</label>
-        <select id="comicSelect"></select>
+        <h3>1. Ficha del cómic</h3>
         <label for="comicTitle">Título</label>
         <input id="comicTitle" placeholder="Nombre del cómic" maxlength="200">
-        <label for="comicTag">Categoría / temporada</label>
-        <input id="comicTag" placeholder="TEMPORADA 1, SPIN-OFF..." maxlength="60">
+        <label for="comicTag">Categoría</label>
+        <input id="comicTag" placeholder="ACCIÓN, SPIN-OFF..." maxlength="60">
         <label for="comicDescription">Descripción</label>
         <textarea id="comicDescription" rows="3" placeholder="Descripción del cómic" maxlength="4000"></textarea>
         <label for="coverFile">Imagen de portada</label>
         <input id="coverFile" type="file" accept="image/jpeg,image/png,image/webp">
         <div class="row">
           <button class="btn" id="saveComic">Guardar ficha</button>
-          <button class="btn secondary" id="newComic">Crear cómic nuevo</button>
+          <a class="btn secondary" id="viewComic">Ver en el sitio</a>
+          <button class="btn danger" id="deleteComic">Eliminar cómic</button>
         </div>
-        <p class="status" id="comicStatus"></p>
+        <p class="status" id="comicStatus" role="status"></p>
       </section>
 
-      <!-- 2. Subir páginas -->
-      <section class="panel">
-        <h3>2. Subir el cómic completo</h3>
-        <p class="muted" style="font-size:14px">Seleccioná todas las páginas de una sola vez. El lector las mostrará en orden, de a pares.</p>
-        <label for="pagesComic">Cómic al que pertenecen las páginas</label>
-        <select id="pagesComic"></select>
-        <label for="allPages">Todas las páginas (JPG, PNG o WEBP)</label>
-        <input id="allPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-        <p class="notice">Para conservar el orden, nombrá los archivos así: 001.jpg, 002.jpg, 003.jpg… También podés usar nombres como pagina-1.jpg, pagina-2.jpg. Si volvés a subir páginas a un cómic, se reemplazará el conjunto anterior completo. Recomendado: WEBP o JPG de menos de 1 MB por página.</p>
-        <div class="row"><button class="btn" id="uploadAll">SUBIR CÓMIC COMPLETO</button></div>
-        <div class="upload-progress"><div id="uploadProgress"></div></div>
-        <p class="status" id="uploadStatus"></p>
-      </section>
+      <p class="notice" id="needComic">Guardá la ficha para poder agregar temporadas y capítulos.</p>
 
-      <!-- 3. Administrar -->
-      <section class="panel">
-        <h3>3. Administrar cómics</h3>
-        <label for="manageComic">Seleccionar cómic</label>
-        <select id="manageComic"></select>
-        <div id="manageInfo"></div>
-      </section>
+      <div id="contentArea">
+        <!-- 2. Temporadas -->
+        <section class="panel">
+          <h3>2. Temporadas</h3>
+          <div class="item-list" id="seasonList"></div>
+          <h4 class="form-title" id="seasonFormTitle"></h4>
+          <div class="field-row">
+            <div><label for="seasonNum">Número</label><input id="seasonNum" type="number" min="0" max="999" step="1"></div>
+            <div><label for="seasonTitle">Título (opcional)</label><input id="seasonTitle" placeholder="Ej.: El origen" maxlength="200"></div>
+          </div>
+          <div class="row">
+            <button class="btn" id="saveSeason"></button>
+            <button class="btn secondary" id="cancelSeason">Cancelar</button>
+          </div>
+          <p class="status" id="seasonStatus" role="status"></p>
+        </section>
+
+        <!-- 3. Capítulos -->
+        <section class="panel">
+          <h3>3. Capítulos</h3>
+          <div class="item-list" id="chapterList"></div>
+          <div id="chapterForm">
+            <h4 class="form-title" id="chapterFormTitle"></h4>
+            <label for="chapterSeason">Temporada</label>
+            <select id="chapterSeason"></select>
+            <div class="field-row">
+              <div><label for="chapterNum">Número</label><input id="chapterNum" type="number" min="0" max="9999" step="0.1"></div>
+              <div><label for="chapterTitle">Título (opcional)</label><input id="chapterTitle" placeholder="Ej.: La llegada" maxlength="200"></div>
+            </div>
+            <label for="chapterPages" id="pagesLabel"></label>
+            <input id="chapterPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <p class="notice">Seleccioná todas las páginas del capítulo de una sola vez. Se ordenan por nombre de archivo: 001.jpg, 002.jpg, 003.jpg… Recomendado: WEBP o JPG de menos de 1 MB por página.</p>
+            <div class="row">
+              <button class="btn" id="saveChapter"></button>
+              <button class="btn secondary" id="cancelChapter">Cancelar</button>
+            </div>
+            <div class="upload-progress"><div id="uploadProgress"></div></div>
+          </div>
+          <p class="status" id="chapterStatus" role="status"></p>
+        </section>
+      </div>
 
       <p class="notice"><b>Importante:</b> cada cambio se guarda en el repositorio de GitHub y el sitio público se actualiza solo en 1–2 minutos.</p>
     </div>
@@ -75,6 +101,7 @@
 
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
@@ -128,119 +155,251 @@
       return null;
     }
 
-    // ---------- Pantalla ----------
-    function fillSelects(selectId) {
-      const opts = comics.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("");
-      $("comicSelect").innerHTML = `<option value="">— Cómic nuevo —</option>` + opts;
-      $("pagesComic").innerHTML = $("manageComic").innerHTML = opts || `<option value="">No hay cómics</option>`;
-      const id = selectId ?? comics[0]?.id ?? "";
-      if (id) ["comicSelect", "pagesComic", "manageComic"].forEach((s) => ($(s).value = id));
-      loadComicForm(id);
-      refreshManage();
-    }
+    // ---------- Estado ----------
+    let comicId = "";          // cómic elegido ("" = nuevo)
+    let editSeason = null;     // número de la temporada en edición (null = nueva)
+    let editChapter = null;    // { season, num } del capítulo en edición (null = nuevo)
+    const SAVED = "Se verá en el sitio en 1–2 minutos.";
+    const comic = () => comics.find((c) => c.id === comicId);
+    const nextNum = (items) => Math.floor(Math.max(0, ...items.map((x) => x.num))) + 1;
+    const q = encodeURIComponent;
 
-    function loadComicForm(id) {
-      const c = comics.find((x) => x.id === id);
-      $("comicSelect").value = c ? id : "";
+    // ---------- Pantalla ----------
+    function selectComic(id) {
+      comicId = comics.some((c) => c.id === id) ? id : "";
+      $("comicSelect").innerHTML = `<option value="">— Crear cómic nuevo —</option>` +
+        comics.map((c) => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join("");
+      $("comicSelect").value = comicId;
+      const c = comic();
       $("comicTitle").value = c?.title || "";
       $("comicTag").value = c?.tag || "";
       $("comicDescription").value = c?.description || "";
       $("coverFile").value = "";
+      $("viewComic").href = c ? comicUrl(c) : "";
+      show("viewComic", !!c);
+      show("deleteComic", !!c);
+      show("contentArea", !!c);
+      show("needComic", !c);
+      if (c) renderContent();
     }
 
-    $("comicSelect").onchange = (e) => loadComicForm(e.target.value);
-    $("newComic").onclick = () => { loadComicForm(""); $("comicStatus").textContent = ""; $("comicTitle").focus(); };
+    // Vuelve a dibujar temporadas y capítulos, con los formularios en modo "nuevo".
+    function renderContent(seasonForNewChapter) {
+      const { seasons } = comic();
+      $("seasonList").innerHTML = seasons.map((s) => `
+        <div class="item">
+          <span class="name"><b>${seasonLabel(s)}</b>${s.title ? ` · ${esc(s.title)}` : ""} <span class="muted">(${plural(s.chapters.length, "capítulo", "capítulos")})</span></span>
+          <span class="actions">
+            <button class="small-btn" data-act="edit" data-season="${s.num}">Editar</button>
+            <button class="small-btn danger" data-act="delete" data-season="${s.num}">Eliminar</button>
+          </span>
+        </div>`).join("") || `<p class="muted">Todavía no hay temporadas. Creá la primera acá abajo.</p>`;
 
-    async function busy(button, statusEl, fn) {
-      button.disabled = true;
-      try { await fn(); }
-      catch (e) { statusEl.textContent = "No se pudo guardar: " + e.message; }
-      finally { button.disabled = false; }
+      $("chapterList").innerHTML = !seasons.length
+        ? `<p class="muted">Primero creá una temporada.</p>`
+        : seasons.map((s) => `
+          <h4>${esc(withTitle(seasonLabel(s), s.title))}</h4>
+          ${s.chapters.map((ch) => `
+            <div class="item">
+              <span class="name"><b>${chapterLabel(ch)}</b>${ch.title ? ` · ${esc(ch.title)}` : ""} <span class="muted">(${plural(ch.pages.length, "página", "páginas")})</span></span>
+              <span class="actions">
+                <button class="small-btn" data-act="edit" data-season="${s.num}" data-chapter="${ch.num}">Editar</button>
+                <button class="small-btn danger" data-act="delete" data-season="${s.num}" data-chapter="${ch.num}">Eliminar</button>
+              </span>
+            </div>`).join("") || `<p class="muted" style="font-size:.9rem">Sin capítulos.</p>`}`).join("");
+
+      $("chapterSeason").innerHTML = seasons.map((s) =>
+        `<option value="${s.num}">${esc(withTitle(seasonLabel(s), s.title))}</option>`).join("");
+      show("chapterForm", seasons.length > 0);
+      seasonForm(null);
+      chapterForm(null, seasonForNewChapter);
     }
 
-    // 1. Guardar ficha
-    $("saveComic").onclick = () => busy($("saveComic"), $("comicStatus"), async () => {
+    function seasonForm(num) {
+      editSeason = num;
+      const { seasons } = comic();
+      const s = seasons.find((x) => x.num === num);
+      $("seasonFormTitle").textContent = s ? `Editar ${seasonLabel(s).toLowerCase()}` : "Nueva temporada";
+      $("seasonNum").value = s ? s.num : nextNum(seasons);
+      $("seasonTitle").value = s?.title || "";
+      $("saveSeason").textContent = s ? "Guardar cambios" : "Crear temporada";
+      show("cancelSeason", !!s);
+    }
+
+    function chapterForm(target, seasonNum) {
+      editChapter = target;
+      const { seasons } = comic();
+      if (!seasons.length) return;
+      const season = seasons.find((s) => s.num === (target ? target.season : seasonNum)) || seasons[seasons.length - 1];
+      const ch = target && season.chapters.find((x) => x.num === target.num);
+      $("chapterFormTitle").textContent = ch ? `Editar ${seasonLabel(season).toLowerCase()}, ${chapterLabel(ch).toLowerCase()}` : "Nuevo capítulo";
+      $("chapterSeason").value = season.num;
+      $("chapterNum").value = ch ? ch.num : nextNum(season.chapters);
+      $("chapterTitle").value = ch?.title || "";
+      $("chapterPages").value = "";
+      $("pagesLabel").textContent = ch
+        ? `Reemplazar las ${ch.pages.length} páginas (opcional: dejalo vacío para conservarlas)`
+        : "Páginas del capítulo (JPG, PNG o WEBP)";
+      $("saveChapter").textContent = ch ? "Guardar cambios" : "PUBLICAR CAPÍTULO";
+      $("uploadProgress").style.width = "0%";
+      show("cancelChapter", !!ch);
+    }
+
+    // Bloquea todo el panel mientras se guarda, para que nada cambie a mitad de camino.
+    let working = false;
+    async function busy(statusId, fn) {
+      if (working) return;
+      working = true;
+      const controls = [...$("adminArea").querySelectorAll("button, input, select, textarea")];
+      controls.forEach((el) => (el.disabled = true));
+      try { await fn((msg) => ($(statusId).textContent = msg)); }
+      catch (e) { $(statusId).textContent = "No se pudo guardar: " + e.message; }
+      finally {
+        working = false;
+        $("adminArea").querySelectorAll("button, input, select, textarea").forEach((el) => (el.disabled = false));
+      }
+    }
+    addEventListener("beforeunload", (e) => working && e.preventDefault());
+
+    const clearStatus = () => ["comicStatus", "seasonStatus", "chapterStatus"].forEach((s) => ($(s).textContent = ""));
+    $("comicSelect").onchange = (e) => { clearStatus(); selectComic(e.target.value); };
+
+    // ---------- 1. Ficha ----------
+    $("saveComic").onclick = () => {
       const title = $("comicTitle").value.trim();
       if (!title) return alert("Escribí el título del cómic.");
       const file = $("coverFile").files[0];
-      if (file) { const err = checkImages([file]); if (err) return alert(err); }
-      $("comicStatus").textContent = file ? "Subiendo portada…" : "Guardando…";
-      const cover = file ? await uploadImage(file) : undefined;
-      $("comicStatus").textContent = "Guardando…";
-      const res = await api("/api/admin/comic", {
-        method: "POST",
-        body: {
-          id: $("comicSelect").value || undefined,
-          title,
-          tag: $("comicTag").value.trim(),
-          description: $("comicDescription").value.trim(),
-          cover,
-        },
+      const err = file && checkImages([file]);
+      if (err) return alert(err);
+      busy("comicStatus", async (say) => {
+        say(file ? "Subiendo portada…" : "Guardando…");
+        const cover = file ? await uploadImage(file) : undefined;
+        say("Guardando…");
+        const res = await api("/api/admin/comic", {
+          method: "POST",
+          body: {
+            id: comicId || undefined, title, cover,
+            tag: $("comicTag").value.trim(),
+            description: $("comicDescription").value.trim(),
+          },
+        });
+        comics = res.comics;
+        selectComic(res.id);
+        say(`Ficha guardada. ${SAVED}`);
       });
-      comics = res.comics;
-      fillSelects(res.id);
-      $("comicStatus").textContent = "Ficha guardada. Se verá en el sitio en 1–2 minutos.";
-    });
+    };
 
-    // 2. Subir todas las páginas
-    $("uploadAll").onclick = () => busy($("uploadAll"), $("uploadStatus"), async () => {
-      const comicId = $("pagesComic").value;
-      const files = [...$("allPages").files];
-      if (!comicId) return alert("Primero creá y guardá la ficha del cómic.");
-      if (!files.length) return alert("Seleccioná las páginas del cómic.");
+    $("deleteComic").onclick = () => {
+      const c = comic();
+      const chapters = c.seasons.reduce((n, s) => n + s.chapters.length, 0);
+      if (!confirm(`¿Eliminar "${c.title}" con ${plural(c.seasons.length, "temporada", "temporadas")} y ${plural(chapters, "capítulo", "capítulos")}? Desaparecerá del sitio.`)) return;
+      busy("comicStatus", async (say) => {
+        say("Eliminando…");
+        comics = (await api(`/api/admin/comic?id=${q(c.id)}`, { method: "DELETE" })).comics;
+        selectComic(comics[0]?.id);
+        say(`"${c.title}" fue eliminado.`);
+      });
+    };
+
+    // ---------- 2. Temporadas ----------
+    $("saveSeason").onclick = () => {
+      const num = $("seasonNum").value;
+      if (num === "") return alert("Escribí el número de la temporada.");
+      busy("seasonStatus", async (say) => {
+        say("Guardando…");
+        const res = await api("/api/admin/season", {
+          method: "POST",
+          body: { comicId, original: editSeason, num, title: $("seasonTitle").value.trim() },
+        });
+        comics = res.comics;
+        renderContent(res.num);
+        say(`Temporada ${res.num} guardada. Aparece en el sitio cuando tenga al menos un capítulo.`);
+      });
+    };
+    $("cancelSeason").onclick = () => seasonForm(null);
+
+    $("seasonList").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const num = Number(b.dataset.season);
+      if (b.dataset.act === "edit") { seasonForm(num); $("seasonTitle").focus(); return; }
+      const s = comic().seasons.find((x) => x.num === num);
+      if (!confirm(`¿Eliminar la temporada ${num} y ${plural(s.chapters.length, "capítulo", "capítulos")}? Desaparecerá del sitio.`)) return;
+      busy("seasonStatus", async (say) => {
+        say("Eliminando…");
+        comics = (await api(`/api/admin/season?comic=${q(comicId)}&season=${num}`, { method: "DELETE" })).comics;
+        renderContent();
+        say(`Temporada ${num} eliminada.`);
+      });
+    };
+
+    // ---------- 3. Capítulos ----------
+    // Al elegir otra temporada para un capítulo nuevo, propone el número que sigue.
+    $("chapterSeason").onchange = (e) => {
+      if (editChapter) return;
+      $("chapterNum").value = nextNum(comic().seasons.find((s) => s.num === Number(e.target.value)).chapters);
+    };
+
+    $("saveChapter").onclick = () => {
+      const season = Number($("chapterSeason").value);
+      const num = $("chapterNum").value;
+      if (num === "") return alert("Escribí el número del capítulo.");
+      const files = [...$("chapterPages").files];
+      if (!editChapter && !files.length) return alert("Seleccioná las páginas del capítulo.");
       const err = checkImages(files);
       if (err) return alert(err);
+      // Avisa del número repetido antes de subir cientos de páginas.
+      const same = editChapter && editChapter.season === season && editChapter.num === Number(num);
+      if (!same && comic().seasons.find((s) => s.num === season).chapters.some((ch) => ch.num === Number(num))) {
+        return alert(`Ya existe el capítulo ${num} en la temporada ${season}. Para cambiarlo, usá "Editar".`);
+      }
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
-      const bar = $("uploadProgress"), status = $("uploadStatus");
-      bar.style.width = "0%";
+      busy("chapterStatus", async (say) => {
+        const pages = files.length ? await uploadPages(files, say) : undefined;
+        say("Guardando el capítulo…");
+        const res = await api("/api/admin/chapter", {
+          method: "POST",
+          body: { comicId, original: editChapter, season, num, title: $("chapterTitle").value.trim(), pages },
+        });
+        comics = res.comics;
+        renderContent(res.season);
+        say(`Temporada ${res.season}, capítulo ${res.num} guardado${pages ? ` con ${plural(pages.length, "página", "páginas")}` : ""}. ${SAVED}`);
+      });
+    };
+    $("cancelChapter").onclick = () => chapterForm(null);
+
+    // Sube las imágenes de a 4 en paralelo, conservando el orden.
+    async function uploadPages(files, say) {
       const results = new Array(files.length);
       let done = 0, next = 0;
-      // 4 subidas en paralelo
+      say(`Subiendo páginas: 0 de ${files.length}`);
       async function worker() {
         while (next < files.length) {
           const i = next++;
           results[i] = await uploadImage(files[i]);
           done++;
-          bar.style.width = Math.round((done / files.length) * 95) + "%";
-          status.textContent = `Subiendo páginas: ${done} de ${files.length}`;
+          $("uploadProgress").style.width = Math.round((done / files.length) * 95) + "%";
+          say(`Subiendo páginas: ${done} de ${files.length}`);
         }
       }
       await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
-
-      status.textContent = "Guardando el cómic…";
-      const res = await api("/api/admin/pages", { method: "POST", body: { id: comicId, pages: results } });
-      bar.style.width = "100%";
-      comics = res.comics;
-      fillSelects(comicId);
-      $("allPages").value = "";
-      status.textContent = `¡Cómic guardado! ${res.count} páginas en orden. Se verá en el sitio en 1–2 minutos.`;
-    });
-
-    // 3. Administrar
-    $("manageComic").onchange = refreshManage;
-    function refreshManage() {
-      const c = comics.find((x) => x.id === $("manageComic").value);
-      if (!c) { $("manageInfo").innerHTML = `<p class="muted" style="margin-top:12px">Todavía no hay cómics.</p>`; return; }
-      const count = c.pages.length;
-      const id = encodeURIComponent(c.id);
-      $("manageInfo").innerHTML = `
-        <p class="muted" style="margin-top:12px">${count} páginas publicadas · última edición ${esc(c.updated || "—")}${c.updatedBy ? ` por @${esc(c.updatedBy)}` : ""}</p>
-        <p class="notice">Al volver a cargar el cómic completo, se sustituirán estas ${count} páginas por la nueva selección.</p>
-        <div class="row">
-          <a class="btn secondary" href="comic.html?id=${id}">Ver ficha</a>
-          ${count ? `<a class="btn secondary" href="lector.html?comic=${id}&ep=1">Abrir en el lector</a>` : ""}
-          <button class="btn danger" id="deleteComic">Eliminar cómic</button>
-        </div>
-        <p class="status" id="manageStatus"></p>`;
-      $("deleteComic").onclick = () => busy($("deleteComic"), $("manageStatus"), async () => {
-        if (!confirm(`¿Eliminar "${c.title}" y sus ${count} páginas del sitio? Se puede recuperar desde el historial de GitHub, pero desaparecerá del sitio.`)) return;
-        $("manageStatus").textContent = "Eliminando…";
-        const res = await api(`/api/admin/comic?id=${id}`, { method: "DELETE" });
-        comics = res.comics;
-        fillSelects();
-      });
+      return results;
     }
+
+    $("chapterList").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const season = Number(b.dataset.season), num = Number(b.dataset.chapter);
+      if (b.dataset.act === "edit") { chapterForm({ season, num }); $("chapterTitle").focus(); return; }
+      if (!confirm(`¿Eliminar el capítulo ${num} de la temporada ${season}? Desaparecerá del sitio.`)) return;
+      busy("chapterStatus", async (say) => {
+        say("Eliminando…");
+        comics = (await api(`/api/admin/chapter?comic=${q(comicId)}&season=${season}&chapter=${num}`, { method: "DELETE" })).comics;
+        renderContent(season);
+        say(`Capítulo ${num} de la temporada ${season} eliminado.`);
+      });
+    };
 
     // ---------- Inicio ----------
     (async () => {
@@ -252,14 +411,15 @@
         show("loginPanel");
         return;
       }
-      $("intro").textContent = "Creá la ficha del cómic y cargá todas sus páginas juntas.";
+      $("intro").textContent = "Creá la ficha del cómic, sumale temporadas y publicá sus capítulos.";
       $("who").textContent = "@" + me.user;
       show("adminArea");
       try {
         comics = (await api("/api/admin/comics")).comics;
-        fillSelects();
+        selectComic(comics[0]?.id);
       } catch (e) {
         $("comicStatus").textContent = "No se pudo leer la lista de cómics: " + e.message;
+        show("contentArea", false);
       }
     })();
   </script>

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="reader">
-  <!-- Overlay superior: logo, título y número de episodio, comentarios -->
+  <!-- Overlay superior: logo, título, temporada y capítulo, comentarios -->
   <div class="overlay top">
     <div class="bar">
       <a class="logo" id="logo" href="index.html"></a>
@@ -31,7 +31,7 @@
   <button class="nav-arrow left" id="arrow-left" aria-label="Página anterior">‹</button>
   <button class="nav-arrow right" id="arrow-right" aria-label="Página siguiente">›</button>
 
-  <!-- Overlay inferior: posición en el episodio -->
+  <!-- Overlay inferior: posición en el capítulo -->
   <div class="overlay bottom">
     <div class="bar">
       <span id="page-label"></span>
@@ -49,7 +49,6 @@
     const PORTADA_SOLA = true;
 
     const $ = (id) => document.getElementById(id);
-    const pad = (n) => String(n).padStart(3, "0");
     const ICON_HEART = `<svg viewBox="0 0 24 24" fill="none" stroke="#ff5c7a" stroke-width="2.4" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></svg>`;
     const ICON_COMMENT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>`;
     const ICON_STAR = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>`;
@@ -70,26 +69,33 @@
     (async () => {
       const comic = (await getComics()).find((c) => c.id === qs("comic"));
       const stage = $("stage");
-      if (!comic || !comic.episodes.length) {
-        $("series").textContent = "Episodio no disponible";
-        stage.innerHTML = `<a class="btn" href="biblioteca.html">Ir a la biblioteca</a>`;
+      // ?t=temporada&c=capítulo. Sin esos datos (enlaces viejos) abre el primer capítulo.
+      const hasTarget = qs("t") !== null && qs("c") !== null;
+      const idx = !comic ? -1 : hasTarget
+        ? comic.chapters.findIndex((ch) => ch.season.num === Number(qs("t")) && ch.num === Number(qs("c")))
+        : comic.chapters.length ? 0 : -1;
+      if (idx < 0) {
+        $("series").textContent = "Capítulo no disponible";
+        stage.innerHTML = comic
+          ? `<a class="btn" href="${comicUrl(comic)}">Ver los capítulos</a>`
+          : `<a class="btn" href="biblioteca.html">Ir a la biblioteca</a>`;
+        [".nav-arrow.left", ".nav-arrow.right", ".overlay.bottom"].forEach((s) => document.querySelector(s).classList.add("hidden"));
         return;
       }
 
-      const epNum = Number(qs("ep")) || 1;
-      const idx = Math.max(0, comic.episodes.findIndex((e) => e.num === epNum));
-      const ep = comic.episodes[idx];
-      const next = comic.episodes[idx + 1];
-      const pages = ep.pages || [];
+      const ep = comic.chapters[idx];
+      const next = comic.chapters[idx + 1];
+      const pages = ep.pages;
+      const epLabel = `${seasonLabel(ep.season)} · ${chapterLabel(ep)}`;
 
       // Contadores: placeholders hasta que existan las funciones reales
       const counts = { likes: ep.likes || 0, comments: ep.comments || 0, favorites: comic.favorites || 0 };
       $("comments-count-top").textContent = counts.comments;
 
-      document.title = `${comic.title} - Episodio #${pad(ep.num)}`;
-      $("titles").href = `comic.html?id=${comic.id}`;
+      document.title = `${comic.title} - ${epLabel}`;
+      $("titles").href = comicUrl(comic, ep.season);
       $("series").textContent = comic.title;
-      $("ep-label").textContent = comic.uploaded ? `${pages.length} páginas` : `Episodio #${pad(ep.num)} · ${ep.title}`;
+      $("ep-label").textContent = withTitle(epLabel, ep.title);
 
       // ---------- Agrupar páginas en "slides" ----------
       let slides = [];   // cada slide: array de índices de página, o "end"
@@ -113,16 +119,16 @@
       function endScreen() {
         return `
           <div class="end-screen">
-            <h2>¿Qué te pareció este episodio?</h2>
+            <h2>¿Qué te pareció este capítulo?</h2>
             <button class="like-btn" id="like" aria-label="Me gusta">${ICON_HEART}</button>
             <div class="like-label">Me gusta</div>
             <div class="like-count">${counts.likes}</div>
             <div class="end-actions">
               ${next
-                ? `<a class="next-ep" href="lector.html?comic=${comic.id}&ep=${next.num}">
-                     <img src="${next.thumb}" alt=""><span>Al episodio #${pad(next.num)}</span>
+                ? `<a class="next-ep" href="${chapterUrl(comic, next)}">
+                     <img src="${esc(next.thumb)}" alt=""><span>${next.season === ep.season ? "" : `${seasonLabel(next.season)} · `}${chapterLabel(next)} →</span>
                    </a>`
-                : `<div class="next-ep disabled">Llegaste al último episodio publicado</div>`}
+                : `<div class="next-ep disabled">Llegaste al último capítulo publicado</div>`}
               <button class="stat-btn comments" id="end-comments">
                 <span class="txt"><span>Comentarios</span><span>${counts.comments}</span></span>${ICON_COMMENT}
               </button>
@@ -141,7 +147,7 @@
           $("end-comments").onclick = proximamente("Comentarios");
           $("end-fav").onclick = proximamente("Favoritos");
           document.body.classList.remove("ui-hidden");
-          $("page-label").textContent = "Fin del episodio";
+          $("page-label").textContent = "Fin del capítulo";
         } else {
           stage.innerHTML = `<div class="spread ${slide.length === 1 ? "single" : ""}">
             ${slide.map((p) => `<img src="${pages[p]}" alt="Página ${p + 1}" draggable="false">`).join("")}

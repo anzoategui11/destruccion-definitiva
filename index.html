@@ -48,7 +48,7 @@
     document.getElementById("hero-text").textContent = SITE.heroText;
 
     getComics().then((comics) => {
-      document.getElementById("latest").innerHTML = comics.slice(0, 4).map(comicCard).join("");
+      document.getElementById("latest").innerHTML = comics.slice(0, 4).map((c) => comicCard(c)).join("");
     });
   </script>
 </body>

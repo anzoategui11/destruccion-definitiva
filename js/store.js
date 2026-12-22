@@ -2,25 +2,50 @@
 //  Cómics publicados desde "Publicar / editar".
 //  Se guardan en el repo de GitHub (content/comics.json + imágenes)
 //  y el sitio los lee como archivos normales.
+//  Estructura: cómic → temporadas (seasons) → capítulos (chapters) → páginas
 // ============================================================
 
-// Convierte un cómic del repo al mismo formato que los de data.js.
-function publishedToComic(c) {
-  const cover = c.cover || ph(600, 800, c.title, 280);
-  const pages = c.pages || [];
-  return {
+const seasonLabel = (s) => `Temporada ${s.num}`;
+const chapterLabel = (ch) => `Capítulo ${ch.num}`;
+const withTitle = (label, title) => (title ? `${label} · ${title}` : label);
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const comicUrl = (c, season) =>
+  `comic.html?id=${encodeURIComponent(c.id)}${season ? `&t=${season.num}` : ""}`;
+const chapterUrl = (c, ch) =>
+  `lector.html?comic=${encodeURIComponent(c.id)}&t=${ch.season.num}&c=${ch.num}`;
+
+// Deja un cómic (publicado o de data.js) listo para mostrar.
+function prepareComic(c) {
+  const cover = c.cover || ph(600, 800, esc(c.title), 280);
+  // Cómics publicados antes de que existieran las temporadas: `pages` directo.
+  const seasons = c.seasons ||
+    (c.pages?.length ? [{ num: 1, title: "", chapters: [{ num: 1, title: "", pages: c.pages, updated: c.updated }] }] : []);
+  const comic = {
     id: c.id,
     title: c.title,
-    author: "",
-    genres: c.tag ? [c.tag] : [],
+    author: c.author || "",
+    genres: c.genres || (c.tag ? [c.tag] : []),
+    universe: c.universe,
     cover,
     description: c.description || "",
-    uploaded: true,
-    pageCount: pages.length,
-    episodes: pages.length
-      ? [{ num: 1, title: "Cómic completo", date: c.updated || "", thumb: cover, pages }]
-      : [],
   };
+  // Las temporadas sin capítulos solo se ven en el panel de publicación.
+  comic.seasons = seasons.filter((s) => s.chapters.length).map((s) => {
+    const season = { num: s.num, title: s.title || "" };
+    season.chapters = s.chapters.map((ch) => ({
+      num: ch.num,
+      title: ch.title || "",
+      date: ch.date || ch.updated || "",
+      thumb: ch.thumb || ch.pages[0] || cover,
+      pages: ch.pages,
+      season,
+    }));
+    return season;
+  });
+  // Todos los capítulos seguidos, para pasar de una temporada a la siguiente.
+  comic.chapters = comic.seasons.flatMap((s) => s.chapters);
+  return comic;
 }
 
 let publishedCache;
@@ -32,22 +57,28 @@ async function getPublished() {
 
 // Todos los cómics: primero los publicados, luego los de ejemplo de data.js.
 async function getComics() {
-  return [...(await getPublished()).map(publishedToComic), ...COMICS];
+  return [...(await getPublished()), ...COMICS].map(prepareComic);
 }
 
 // Tarjeta de portada usada en Inicio y Biblioteca.
-function comicCard(c) {
-  const tag = c.genres[0] || "CÓMIC";
-  const sub = c.episodes.length
-    ? (c.uploaded ? "Abrir cómic →" : `${c.episodes.length} cap. · Abrir cómic →`)
+// Con `showSeasons` agrega un acceso directo a cada temporada.
+function comicCard(c, { showSeasons = false } = {}) {
+  const sub = c.chapters.length
+    ? `${plural(c.seasons.length, "temporada", "temporadas")} · ${plural(c.chapters.length, "capítulo", "capítulos")}`
     : "Próximamente";
+  const chips = showSeasons && c.seasons.length
+    ? `<div class="season-chips">${c.seasons.map((s) =>
+        `<a href="${comicUrl(c, s)}" title="${esc(withTitle(seasonLabel(s), s.title))}">${seasonLabel(s)}</a>`).join("")}</div>`
+    : "";
   return `
-    <a class="card" href="comic.html?id=${encodeURIComponent(c.id)}">
-      <img src="${c.cover}" alt="${esc(c.title)}" loading="lazy">
-      <div class="info">
-        <span class="tag">${esc(tag)}</span>
-        <h3>${esc(c.title)}</h3>
-        <p>${esc(sub)}</p>
-      </div>
-    </a>`;
+    <article class="card">
+      <a href="${comicUrl(c)}">
+        <img src="${esc(c.cover)}" alt="${esc(c.title)}" loading="lazy">
+        <div class="info">
+          <span class="tag">${esc(c.genres[0] || "CÓMIC")}</span>
+          <h3>${esc(c.title)}</h3>
+          <p>${sub}</p>
+        </div>
+      </a>${chips}
+    </article>`;
 }
