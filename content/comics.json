@@ -5,7 +5,14 @@
     "tag": "TEMPORADA 1",
     "description": "Una ñema se aproxima a Ciudad Gótica...",
     "cover": "content/comics/penisman-comienza-ef24ba/cover-mxyun4a0.jpg",
-    "pages": [],
+    "pages": [
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/001.jpg",
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/002.jpg",
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/003.jpg",
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/004.jpg",
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/005.jpg",
+      "content/comics/penisman-comienza-ef24ba/mxyundzw/006.jpg"
+    ],
     "updated": "2026-12-22",
     "updatedBy": "anzoategui11"
   }
