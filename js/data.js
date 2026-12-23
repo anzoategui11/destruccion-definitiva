@@ -24,7 +24,7 @@ const SITE = {
   contentUrl: "https://destruccion-definitiva-contenido.pages.dev",
   name: "DESTRUCCIÓN DEFINITIVA",
   subtitle: ": ORÍGENES",
-  heroImage: ph(1920, 1080, "Imagen principal", 345),
+  heroImage: "banner.png",
   heroEyebrow: "Un universo, cuatro mundos",
   heroTitle: "DESTRUCCIÓN DEFINITIVA",
   heroText: "Explorá historias, personajes y mundos. Bienvenido al archivo oficial de Orígenes.",
