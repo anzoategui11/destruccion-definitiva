@@ -88,7 +88,7 @@
             </div>
             <label for="chapterPages" id="pagesLabel"></label>
             <input id="chapterPages" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-            <p class="notice">Seleccioná todas las páginas del capítulo de una sola vez. Se ordenan por nombre de archivo: 001.jpg, 002.jpg, 003.jpg… Recomendado: WEBP o JPG de menos de 1 MB por página.</p>
+            <p class="notice">Seleccioná todas las páginas del capítulo de una sola vez. Se ordenan por nombre de archivo: 001.jpg, 002.jpg, 003.jpg… Se comprimen solas antes de subir: no hace falta convertirlas.</p>
             <div class="row">
               <button class="btn" id="saveChapter"></button>
               <button class="btn secondary" id="cancelChapter">Cancelar</button>
@@ -182,13 +182,44 @@
     });
     const extOf = (file) => ({ "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" })[file.type];
 
-    async function uploadImage(file, tries = 3) {
+    // Convierte la imagen a WebP, sin cambiar su tamaño en píxeles. Devuelve la original si ya es WebP,
+    // si el navegador no sabe crear WebP (Safari), si no la puede procesar o si no se gana al menos un 10 %.
+    async function toWebp(file) {
+      if (file.type === "image/webp") return file;
+      const canvas = document.createElement("canvas");
+      try {
+        const img = await createImageBitmap(file);
+        if (Math.max(img.width, img.height) > 16383) return file; // límite de WebP: el navegador la achicaría
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        img.close();
+        const webp = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.9));
+        return webp?.type === "image/webp" && webp.size < file.size * 0.9 ? webp : file;
+      } catch {
+        return file;
+      } finally {
+        canvas.width = canvas.height = 0; // libera la memoria enseguida
+      }
+    }
+
+    // De a una por vez: varias páginas grandes abiertas juntas pueden agotar la memoria de un celular.
+    let compressing = Promise.resolve();
+    const compress = (file) => (compressing = compressing.then(() => toWebp(file)));
+
+    const mb = (bytes) => (bytes / 1048576).toLocaleString("es", { maximumFractionDigits: 1 }) + " MB";
+    const sizeNote = ({ before, after }) => after < before ? ` Imágenes comprimidas: de ${mb(before)} a ${mb(after)}.` : "";
+
+    async function uploadImage(original, tries = 3, sizes = {}) {
+      const file = await compress(original);
+      sizes.before += original.size;
+      sizes.after += file.size;
       for (let i = 1; ; i++) {
         try {
           const { sha } = await api("/api/admin/blob", { method: "POST", body: await toBase64(file), raw: true });
           return { sha, ext: extOf(file) };
         } catch (e) {
-          if (i >= tries) throw new Error(`${file.name}: ${e.message}`);
+          if (i >= tries) throw new Error(`${original.name}: ${e.message}`);
           await new Promise((r) => setTimeout(r, 1000 * i));
         }
       }
@@ -403,7 +434,8 @@
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
       busy("chapterStatus", async (say) => {
-        const pages = files.length ? await uploadFiles(files, say, "páginas", "uploadProgress") : undefined;
+        const sizes = { before: 0, after: 0 };
+        const pages = files.length ? await uploadFiles(files, say, "páginas", "uploadProgress", sizes) : undefined;
         say("Guardando el capítulo…");
         const res = await api("/api/admin/chapter", {
           method: "POST",
@@ -411,13 +443,13 @@
         });
         comics = res.comics;
         renderContent(res.season);
-        say(`Temporada ${res.season}, capítulo ${res.num} guardado${pages ? ` con ${plural(pages.length, "página", "páginas")}` : ""}. ${SAVED}`);
+        say(`Temporada ${res.season}, capítulo ${res.num} guardado${pages ? ` con ${plural(pages.length, "página", "páginas")}` : ""}. ${SAVED}${sizeNote(sizes)}`);
       });
     };
     $("cancelChapter").onclick = () => chapterForm(null);
 
     // Sube las imágenes de a 4 en paralelo, conservando el orden.
-    async function uploadFiles(files, say, what, barId) {
+    async function uploadFiles(files, say, what, barId, sizes) {
       const results = new Array(files.length);
       let done = 0, next = 0, failed = false;
       say("Revisando los archivos…");
@@ -426,7 +458,7 @@
       async function worker() {
         while (next < files.length && !failed) {
           const i = next++;
-          try { results[i] = await uploadImage(files[i]); }
+          try { results[i] = await uploadImage(files[i], 3, sizes); }
           catch (e) { failed = true; throw e; }
           if (failed) return; // otra página falló: no tapar el mensaje de error
           done++;
@@ -524,13 +556,14 @@
           renderFanarts();
           return say(`Fanart guardado. ${SAVED}`);
         }
-        const images = await uploadFiles(files, say, "imágenes", "fanartProgress");
+        const sizes = { before: 0, after: 0 };
+        const images = await uploadFiles(files, say, "imágenes", "fanartProgress", sizes);
         say("Guardando…");
         const res = await api("/api/admin/fanarts", { method: "POST", body: { author, title, images } });
         res.added.forEach((id, i) => (localPreview[id] = URL.createObjectURL(files[i])));
         fanarts = res.fanarts;
         renderFanarts();
-        say(`${plural(files.length, "fanart publicado", "fanarts publicados")}. ${SAVED}`);
+        say(`${plural(files.length, "fanart publicado", "fanarts publicados")}. ${SAVED}${sizeNote(sizes)}`);
       });
     };
 
