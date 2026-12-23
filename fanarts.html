@@ -21,21 +21,35 @@
 
   <script src="js/data.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/store.js"></script>
   <script>
     const gallery = document.getElementById("gallery");
-    gallery.innerHTML = FANARTS.map((f, i) => `
-      <figure data-i="${i}">
-        <img src="${f.src}" alt="Fanart de ${esc(f.author)}" loading="lazy">
-        <figcaption>${esc(f.author)}</figcaption>
-      </figure>`).join("");
+    let fanarts = [];
+    const caption = (f) => (f.title ? `${f.title} · ${f.author}` : f.author);
+    const message = (text) => {
+      gallery.className = "empty";
+      gallery.textContent = text;
+    };
+    fetchList("fanarts.json").then((list) => {
+      fanarts = list;
+      if (!list.length) return message("Todavía no hay fanarts publicados.");
+      gallery.innerHTML = list.map((f, i) => `
+        <figure data-i="${i}">
+          <img src="${esc(contentSrc(f.src))}" alt="Fanart de ${esc(f.author)}" loading="lazy">
+          <figcaption>${esc(caption(f))}</figcaption>
+        </figure>`).join("");
+    }).catch((e) => {
+      console.error("No se pudieron cargar los fanarts:", e);
+      message("No se pudieron cargar los fanarts. Probá recargar la página.");
+    });
 
     const lb = document.getElementById("lightbox");
     gallery.addEventListener("click", (e) => {
       const fig = e.target.closest("figure");
       if (!fig) return;
-      const f = FANARTS[fig.dataset.i];
-      lb.querySelector("img").src = f.src;
-      lb.querySelector("p").textContent = f.author;
+      const f = fanarts[fig.dataset.i];
+      lb.querySelector("img").src = contentSrc(f.src);
+      lb.querySelector("p").textContent = caption(f);
       lb.classList.add("open");
     });
     lb.onclick = () => lb.classList.remove("open");

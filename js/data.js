@@ -1,6 +1,6 @@
 // ============================================================
 //  DATOS DEL SITIO
-//  Edita este archivo para agregar fanarts y universos. Cuando subas imágenes reales, reemplaza las
+//  Edita este archivo para editar la portada y los universos. Cuando subas imágenes reales, reemplaza las
 //  llamadas a ph(...) por rutas, p. ej. "img/comics/mi-comic/portada.jpg"
 // ============================================================
 
@@ -34,18 +34,6 @@ const SITE = {
 // Los cómics se publican desde "Publicar / editar" y se guardan en el repo de contenido.
 // Esta lista es solo para agregar alguno a mano; normalmente queda vacía.
 const COMICS = [];
-
-// ---------- Fanarts ----------
-const FANARTS = [
-  { src: ph(600, 800, "Fanart 1", 345), author: "@artista1" },
-  { src: ph(600, 450, "Fanart 2", 200), author: "@artista2" },
-  { src: ph(600, 900, "Fanart 3", 120), author: "@artista3" },
-  { src: ph(600, 600, "Fanart 4", 40), author: "@artista4" },
-  { src: ph(600, 750, "Fanart 5", 280), author: "@artista5" },
-  { src: ph(600, 500, "Fanart 6", 170), author: "@artista6" },
-  { src: ph(600, 850, "Fanart 7", 0), author: "@artista7" },
-  { src: ph(600, 620, "Fanart 8", 230), author: "@artista8" },
-];
 
 // ---------- Universos ----------
 const UNIVERSES = [

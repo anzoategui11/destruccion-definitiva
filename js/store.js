@@ -54,10 +54,13 @@ function prepareComic(c) {
   return comic;
 }
 
+// Lee una lista del sitio de contenido. Un 404 significa que todavía no se publicó nada.
+const fetchList = (file) => fetch(`${SITE.contentUrl}/content/${file}`, { cache: "no-cache" })
+  .then((r) => (r.ok ? r.json() : r.status === 404 ? [] : Promise.reject(new Error(`HTTP ${r.status}`))));
+
 let publishedCache;
 async function getPublished() {
-  return (publishedCache ||= fetch(`${SITE.contentUrl}/content/comics.json`, { cache: "no-cache" })
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+  return (publishedCache ||= fetchList("comics.json")
     .catch((e) => { console.error("No se pudieron cargar los cómics publicados:", e); return []; }));
 }
 

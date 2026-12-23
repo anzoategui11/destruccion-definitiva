@@ -25,6 +25,12 @@
     <div id="adminArea" class="hidden">
       <p class="muted" style="font-size:14px">Sesión: <b id="who"></b> · <a href="/api/auth/logout" style="color:var(--glow)">Cerrar sesión</a></p>
 
+      <div class="season-tabs panel-tabs" id="panelTabs">
+        <button class="active" data-tab="comicsTab">Cómics</button>
+        <button data-tab="fanartsTab">Fanarts</button>
+      </div>
+
+      <div id="comicsTab">
       <section class="panel">
         <label for="comicSelect" style="margin-top:0">¿En qué cómic vas a trabajar?</label>
         <select id="comicSelect"></select>
@@ -90,6 +96,33 @@
             <div class="upload-progress"><div id="uploadProgress"></div></div>
           </div>
           <p class="status" id="chapterStatus" role="status"></p>
+        </section>
+      </div>
+      </div>
+
+      <!-- Fanarts -->
+      <div id="fanartsTab" class="hidden">
+        <section class="panel">
+          <h3 id="fanartFormTitle"></h3>
+          <label for="fanartAuthor">Artista</label>
+          <input id="fanartAuthor" placeholder="@artista" maxlength="100">
+          <label for="fanartTitle">Título (opcional)</label>
+          <input id="fanartTitle" placeholder="Ej.: Hielo y rayo" maxlength="200">
+          <div id="fanartFilesArea">
+            <label for="fanartFiles">Imágenes (JPG, PNG o WEBP)</label>
+            <input id="fanartFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <p class="notice">Podés elegir varias a la vez si son del mismo artista. Publicá solo fanarts con permiso de su autor.</p>
+          </div>
+          <div class="row">
+            <button class="btn" id="saveFanart"></button>
+            <button class="btn secondary" id="cancelFanart">Cancelar</button>
+          </div>
+          <div class="upload-progress"><div id="fanartProgress"></div></div>
+          <p class="status" id="fanartStatus" role="status"></p>
+        </section>
+        <section class="panel">
+          <h3>Fanarts publicados <span class="muted" id="fanartCount"></span></h3>
+          <div class="item-list" id="fanartList"></div>
         </section>
       </div>
 
@@ -370,7 +403,7 @@
       files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
 
       busy("chapterStatus", async (say) => {
-        const pages = files.length ? await uploadPages(files, say) : undefined;
+        const pages = files.length ? await uploadFiles(files, say, "páginas", "uploadProgress") : undefined;
         say("Guardando el capítulo…");
         const res = await api("/api/admin/chapter", {
           method: "POST",
@@ -384,12 +417,12 @@
     $("cancelChapter").onclick = () => chapterForm(null);
 
     // Sube las imágenes de a 4 en paralelo, conservando el orden.
-    async function uploadPages(files, say) {
+    async function uploadFiles(files, say, what, barId) {
       const results = new Array(files.length);
       let done = 0, next = 0, failed = false;
       say("Revisando los archivos…");
       await checkReadable(files);
-      say(`Subiendo páginas: 0 de ${files.length}`);
+      say(`Subiendo ${what}: 0 de ${files.length}`);
       async function worker() {
         while (next < files.length && !failed) {
           const i = next++;
@@ -397,8 +430,8 @@
           catch (e) { failed = true; throw e; }
           if (failed) return; // otra página falló: no tapar el mensaje de error
           done++;
-          $("uploadProgress").style.width = Math.round((done / files.length) * 95) + "%";
-          say(`Subiendo páginas: ${done} de ${files.length}`);
+          $(barId).style.width = Math.round((done / files.length) * 95) + "%";
+          say(`Subiendo ${what}: ${done} de ${files.length}`);
         }
       }
       await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
@@ -419,6 +452,108 @@
       });
     };
 
+    // ---------- Fanarts ----------
+    let fanarts = null;        // null = todavía no se pudo leer la lista
+    let editFanart = null;     // id del fanart en edición (null = nuevo)
+    // Las imágenes recién subidas tardan 1–2 min en estar en el sitio: mientras tanto se muestra la copia local.
+    const localPreview = {};
+
+    $("panelTabs").onclick = (e) => {
+      const tab = e.target.dataset.tab;
+      if (!tab) return;
+      for (const b of $("panelTabs").children) {
+        b.classList.toggle("active", b === e.target);
+        show(b.dataset.tab, b === e.target);
+      }
+      if (tab === "fanartsTab" && !fanarts) loadFanarts();
+    };
+
+    function loadFanarts() {
+      renderFanarts();
+      return busy("fanartStatus", async (say) => {
+        say("");
+        try { fanarts = (await api("/api/admin/fanarts")).fanarts; }
+        catch (e) { return say("No se pudo leer la lista de fanarts: " + e.message); }
+        renderFanarts();
+      });
+    }
+
+    function renderFanarts() {
+      fanartForm(null);
+      $("fanartCount").textContent = fanarts ? `(${fanarts.length})` : "";
+      $("fanartList").innerHTML = !fanarts ? `<p class="muted">Cargando…</p>` : fanarts.map((f) => `
+        <div class="item">
+          <img class="thumb" src="${esc(localPreview[f.id] || contentSrc(f.src))}" alt="" loading="lazy">
+          <span class="name"><b>${esc(f.author)}</b>${f.title ? ` · ${esc(f.title)}` : ""}</span>
+          <span class="actions">
+            <button class="small-btn" data-act="edit" data-id="${esc(f.id)}">Editar</button>
+            <button class="small-btn danger" data-act="delete" data-id="${esc(f.id)}">Eliminar</button>
+          </span>
+        </div>`).join("") || `<p class="muted">Todavía no hay fanarts.</p>`;
+    }
+
+    function fanartForm(id) {
+      const f = fanarts?.find((x) => x.id === id);
+      editFanart = f ? id : null;
+      $("fanartFormTitle").textContent = f ? "Editar fanart" : "Subir fanarts";
+      $("fanartAuthor").value = f?.author || "";
+      $("fanartTitle").value = f?.title || "";
+      $("fanartFiles").value = "";
+      $("fanartProgress").style.width = "0%";
+      $("saveFanart").textContent = f ? "Guardar cambios" : "PUBLICAR FANARTS";
+      show("fanartFilesArea", !f);
+      show("cancelFanart", !!f);
+    }
+    $("cancelFanart").onclick = () => fanartForm(null);
+
+    $("saveFanart").onclick = () => {
+      const author = $("fanartAuthor").value.trim();
+      const title = $("fanartTitle").value.trim();
+      if (!author) return alert("Escribí el nombre del artista.");
+      const files = [...$("fanartFiles").files];
+      if (!editFanart) {
+        if (!files.length) return alert("Seleccioná al menos una imagen.");
+        if (files.length > 50) return alert("Se pueden subir hasta 50 fanarts por vez.");
+        const err = checkImages(files);
+        if (err) return alert(err);
+      }
+      busy("fanartStatus", async (say) => {
+        if (editFanart) {
+          say("Guardando…");
+          fanarts = (await api("/api/admin/fanarts", { method: "PUT", body: { id: editFanart, author, title } })).fanarts;
+          renderFanarts();
+          return say(`Fanart guardado. ${SAVED}`);
+        }
+        const images = await uploadFiles(files, say, "imágenes", "fanartProgress");
+        say("Guardando…");
+        const res = await api("/api/admin/fanarts", { method: "POST", body: { author, title, images } });
+        res.added.forEach((id, i) => (localPreview[id] = URL.createObjectURL(files[i])));
+        fanarts = res.fanarts;
+        renderFanarts();
+        say(`${plural(files.length, "fanart publicado", "fanarts publicados")}. ${SAVED}`);
+      });
+    };
+
+    $("fanartList").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      const { id, act } = b.dataset;
+      if (act === "edit") {
+        $("fanartStatus").textContent = "";
+        fanartForm(id);
+        $("fanartAuthor").focus();
+        return;
+      }
+      const f = fanarts.find((x) => x.id === id);
+      if (!confirm(`¿Eliminar el fanart de ${f.author}? Desaparecerá del sitio.`)) return;
+      busy("fanartStatus", async (say) => {
+        say("Eliminando…");
+        fanarts = (await api(`/api/admin/fanarts?id=${q(id)}`, { method: "DELETE" })).fanarts;
+        renderFanarts();
+        say(`Fanart de ${f.author} eliminado. El sitio se actualiza en 1–2 minutos.`);
+      });
+    };
+
     // ---------- Inicio ----------
     (async () => {
       const err = new URLSearchParams(location.search).get("error");
@@ -429,7 +564,7 @@
         show("loginPanel");
         return;
       }
-      $("intro").textContent = "Creá la ficha del cómic, sumale temporadas y publicá sus capítulos.";
+      $("intro").textContent = "Publicá cómics con sus temporadas y capítulos, o subí fanarts de la comunidad.";
       $("who").textContent = "@" + me.user;
       show("adminArea");
       try {
