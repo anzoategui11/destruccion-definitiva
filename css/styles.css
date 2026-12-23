@@ -215,17 +215,20 @@ img { display: block; max-width: 100%; }
 .ep-date { color: var(--muted); font-size: .8rem; }
 
 /* ---------- Lector por pares de páginas (lectura izquierda → derecha) ---------- */
-body.reader { background: #08070c; overflow: hidden; height: 100vh; }
+body.reader { background: #08070c; overflow: hidden; height: 100vh; --bar-top: 60px; --bar-bottom: 48px; }
+/* Ocupa solo el espacio entre las dos barras (+1px de borde), para no tapar las páginas. */
 .stage {
-  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  position: fixed; inset: calc(var(--bar-top) + 1px) 0 calc(var(--bar-bottom) + 1px); display: flex; align-items: center; justify-content: center;
   user-select: none; -webkit-user-select: none;
 }
+/* Con las barras ocultas, las páginas usan toda la pantalla. */
+body.ui-hidden .stage { inset: 0; }
 .spread { display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; }
 .spread img {
-  height: 100%; max-height: 100vh; width: auto; max-width: 50vw; object-fit: contain;
+  height: 100%; width: auto; max-width: 50%; object-fit: contain;
   -webkit-user-drag: none;
 }
-.spread.single img { max-width: 100vw; }
+.spread.single img { max-width: 100%; }
 .stage .loading { color: var(--muted); }
 
 /* Flechas laterales */
@@ -250,7 +253,7 @@ body.reader { background: #08070c; overflow: hidden; height: 100vh; }
 body.ui-hidden .overlay.top { transform: translateY(-100%); opacity: 0; }
 body.ui-hidden .overlay.bottom { transform: translateY(100%); opacity: 0; }
 body.ui-hidden .nav-arrow { opacity: 0; pointer-events: none; }
-.overlay .bar { display: flex; align-items: center; gap: 16px; height: 60px; padding: 0 20px; }
+.overlay .bar { display: flex; align-items: center; gap: 16px; height: var(--bar-top); padding: 0 20px; }
 .overlay .logo { font-size: 12px; flex-shrink: 0; }
 .overlay .titles { flex: 1; min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
 .overlay .titles .series { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -264,7 +267,7 @@ body.ui-hidden .nav-arrow { opacity: 0; pointer-events: none; }
 .comments-btn .count { color: var(--glow); font-weight: 700; }
 .comments-btn:hover .count { color: #fff; }
 .comments-btn svg { width: 18px; height: 18px; }
-.overlay.bottom .bar { justify-content: center; height: 48px; font-size: .85rem; color: var(--muted); }
+.overlay.bottom .bar { justify-content: center; height: var(--bar-bottom); font-size: .85rem; color: var(--muted); }
 .page-slider { flex: 1; max-width: 520px; accent-color: var(--glow); }
 @media (max-width: 640px) {
   .overlay .logo { display: none; }
@@ -284,7 +287,7 @@ body.ui-hidden .nav-arrow { opacity: 0; pointer-events: none; }
 /* Pantalla final del episodio */
 .end-screen {
   width: 100%; height: 100%; overflow-y: auto; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; padding: 80px 20px; text-align: center;
+  align-items: center; justify-content: safe center; padding: 24px 20px; text-align: center;
   background: radial-gradient(ellipse at 50% 0%, #45245d55, transparent 60%), var(--bg);
   user-select: text;
 }
